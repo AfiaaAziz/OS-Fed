@@ -1,0 +1,5 @@
+condition,rounds,measured_total_s,predicted_total_s,rel_error_pct,model_only_error_pct,ref_overhead_mean_s,own_overhead_mean_s,tolerance_pct,result
+bw10,3,123.44,232.53,88.38,62.25,49.35,23.74,5.0,FAIL
+bw10-d50,3,118.56,232.83,96.37,70.17,49.35,21.62,5.0,FAIL
+slow2x2,3,252.47,294.56,16.67,19.97,49.35,32.54,5.0,FAIL
+bw10-d50-slow2x2,3,157.1,305.32,94.35,52.32,49.35,21.95,5.0,FAIL
