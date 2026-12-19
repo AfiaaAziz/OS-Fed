@@ -1,0 +1,41 @@
+run_id : 20261213_B_fedavg_resnet18_noniid_wavg_s1__net0
+device : cuda
+method : fedavg
+purpose: Tier B fedavg ResNet-18 (groupnorm), 30 rounds x 2 local epochs
+client sizes: [3701, 5607, 1996, 4294, 5058, 5869, 2650, 3518, 6244, 11063]
+[round   1/30] lr=0.01000 train_loss=1.5719 test_acc=0.2007 test_loss=2.2029 up=446.958MB down=446.958MB round=92.7s total=1.5min
+[round   2/30] lr=0.00997 train_loss=1.3463 test_acc=0.3268 test_loss=1.8946 up=446.958MB down=446.958MB round=92.0s total=3.1min
+[round   3/30] lr=0.00989 train_loss=1.2031 test_acc=0.3911 test_loss=1.7103 up=446.958MB down=446.958MB round=91.8s total=4.6min
+[round   4/30] lr=0.00976 train_loss=1.1060 test_acc=0.4231 test_loss=1.6097 up=446.958MB down=446.958MB round=92.0s total=6.1min
+[round   5/30] lr=0.00957 train_loss=1.0388 test_acc=0.4250 test_loss=1.5557 up=446.958MB down=446.958MB round=91.8s total=7.7min
+[round   6/30] lr=0.00933 train_loss=0.9786 test_acc=0.4681 test_loss=1.4734 up=446.958MB down=446.958MB round=91.9s total=9.2min
+[round   7/30] lr=0.00905 train_loss=0.9368 test_acc=0.4778 test_loss=1.4410 up=446.958MB down=446.958MB round=91.9s total=10.7min
+[round   8/30] lr=0.00872 train_loss=0.8873 test_acc=0.4821 test_loss=1.3788 up=446.958MB down=446.958MB round=92.0s total=12.3min
+[round   9/30] lr=0.00835 train_loss=0.8529 test_acc=0.5173 test_loss=1.3090 up=446.958MB down=446.958MB round=91.8s total=13.8min
+[round  10/30] lr=0.00794 train_loss=0.8248 test_acc=0.5364 test_loss=1.2696 up=446.958MB down=446.958MB round=91.8s total=15.3min
+[round  11/30] lr=0.00750 train_loss=0.7936 test_acc=0.5562 test_loss=1.2187 up=446.958MB down=446.958MB round=92.0s total=16.9min
+[round  12/30] lr=0.00703 train_loss=0.7649 test_acc=0.5477 test_loss=1.2494 up=446.958MB down=446.958MB round=91.8s total=18.4min
+[round  13/30] lr=0.00655 train_loss=0.7144 test_acc=0.5639 test_loss=1.2074 up=446.958MB down=446.958MB round=91.8s total=19.9min
+[round  14/30] lr=0.00604 train_loss=0.6831 test_acc=0.5920 test_loss=1.1278 up=446.958MB down=446.958MB round=91.8s total=21.5min
+[round  15/30] lr=0.00552 train_loss=0.6568 test_acc=0.6063 test_loss=1.0880 up=446.958MB down=446.958MB round=91.7s total=23.0min
+[round  16/30] lr=0.00500 train_loss=0.6126 test_acc=0.6029 test_loss=1.0855 up=446.958MB down=446.958MB round=91.9s total=24.5min
+[round  17/30] lr=0.00448 train_loss=0.5905 test_acc=0.6244 test_loss=1.0416 up=446.958MB down=446.958MB round=91.8s total=26.0min
+[round  18/30] lr=0.00396 train_loss=0.5472 test_acc=0.6150 test_loss=1.0436 up=446.958MB down=446.958MB round=91.8s total=27.6min
+[round  19/30] lr=0.00345 train_loss=0.5206 test_acc=0.6384 test_loss=1.0135 up=446.958MB down=446.958MB round=91.7s total=29.1min
+[round  20/30] lr=0.00297 train_loss=0.5021 test_acc=0.6416 test_loss=0.9936 up=446.958MB down=446.958MB round=91.9s total=30.6min
+[round  21/30] lr=0.00250 train_loss=0.4662 test_acc=0.6541 test_loss=0.9696 up=446.958MB down=446.958MB round=92.0s total=32.2min
+[round  22/30] lr=0.00206 train_loss=0.4367 test_acc=0.6566 test_loss=0.9643 up=446.958MB down=446.958MB round=91.8s total=33.7min
+[round  23/30] lr=0.00165 train_loss=0.4118 test_acc=0.6590 test_loss=0.9668 up=446.958MB down=446.958MB round=91.9s total=35.2min
+[round  24/30] lr=0.00128 train_loss=0.3970 test_acc=0.6579 test_loss=0.9613 up=446.958MB down=446.958MB round=91.9s total=36.8min
+[round  25/30] lr=0.00095 train_loss=0.3843 test_acc=0.6641 test_loss=0.9537 up=446.958MB down=446.958MB round=92.0s total=38.3min
+[round  26/30] lr=0.00067 train_loss=0.3790 test_acc=0.6644 test_loss=0.9494 up=446.958MB down=446.958MB round=91.8s total=39.8min
+[round  27/30] lr=0.00043 train_loss=0.3798 test_acc=0.6639 test_loss=0.9494 up=446.958MB down=446.958MB round=91.8s total=41.4min
+[round  28/30] lr=0.00024 train_loss=0.3901 test_acc=0.6656 test_loss=0.9429 up=446.958MB down=446.958MB round=91.9s total=42.9min
+[round  29/30] lr=0.00011 train_loss=0.4141 test_acc=0.6669 test_loss=0.9369 up=446.958MB down=446.958MB round=92.0s total=44.4min
+[round  30/30] lr=0.00003 train_loss=0.4890 test_acc=0.6682 test_loss=0.9338 up=446.958MB down=446.958MB round=92.0s total=45.9min
+
+=== checks ===
+FedAvg upload bytes: 446,958,480; expected 446,958,480 -> OK
+accuracy: round 1 = 0.2007 -> round 30 = 0.6682
+logs       : /kaggle/working/OS-Fed/logs/20261213_B_fedavg_resnet18_noniid_wavg_s1__net0
+checkpoints: /kaggle/working/OS-Fed/checkpoints/20261213_B_fedavg_resnet18_noniid_wavg_s1__net0
