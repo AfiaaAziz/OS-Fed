@@ -19,7 +19,7 @@ Status: DONE = decided, PROVISIONAL = decided for now, revisit at the step shown
 | D13 | Clients per round | All 10 clients every round | DONE | 2026-11-21 | | Paper: C clients per round. |
 | D14 | FedAvg weighting | Main: data-size weighted (wavg). Check on small CNN: equal weights (uavg) | DONE | 2026-11-21 | | Proposal says weighted; paper's Eq. 3 is equal-weight. |
 | D15 | Minimum client size, Dirichlet split | 100 samples | DONE | 2026-11-21 | | Our choice. |
-| D16 | Supplement read | OPEN | OPEN | | | Download from the CVF page, read before Step 8, update this table. |
+| D16 | Supplement read | Read (3 pages). It confirms uniform bilinear upsampling as the default. It does NOT state L-BFGS steps or learning rate, snapshot initialization, label form or ResNet-18 normalization, so D4, D5, D7 and D9 stay our own choices. No official code found | DONE | 2026-12-19 | | CVF Open Access supplemental PDF. |
 | D17 | Byte counting rule | Main number: payload bytes (tensor data only). Also log wire bytes (torch.save size). Report upload, download and total separately. Paper convention = upload only | DONE | 2026-11-21 | | src/metrics.py payload_bytes and wire_bytes. |
 | D18 | Seeds | Partition seed 100 (fixed). Training seeds 1, 2, 3 | DONE | 2026-11-21 | | Same partition for both methods. |
 | D19 | Data storage | CIFAR-10 cached as uint8 tensors in data/raw/cifar10_uint8.pt, normalized per batch | DONE | 2026-11-21 | | Speed and RAM (10 client processes later). |
@@ -42,4 +42,14 @@ Status: DONE = decided, PROVISIONAL = decided for now, revisit at the step shown
 | D26 | Target accuracy | auto = 0.95 x the lowest best accuracy among the compared runs (or the value passed with --target). Time to target = total time up to the first round that reaches it |
 | D27 | Source of compute times and validation | Compute times and bytes come from the E1 logs (both methods on the same machine). The validation against 4 emulated runs currently FAILS the 5 percent tolerance (17 to 96 percent error): repeat it on an idle machine before relying on the grid |
 | D28 | Snapshot safeguards (ours, not in the paper) | L-BFGS uses a strong-Wolfe line search, the best snapshot seen is sent, and a snapshot with match loss >= 1 is replaced by a zero-gradient one of the same size. Reason: in the 2026-12-13 ResNet-18 run 96 of 300 client updates had match loss >= 1 and accuracy stayed at 0.10. All OS-Fed runs before 2026-12-19 were made WITHOUT this fix |
-| D29 | Server step size (ours, not in the paper) | server_step, default 1.0 = the paper's update. Small local test (ResNet-18, 2 clients x 640 samples, 1 round, loss on 500 test images, start 2.58): step 1.0 gives 4.71, 0.25 gives 2.62, 0.1 gives 2.39. OPEN: choose the final value from the Kaggle quick runs by train_loss, not test accuracy, and report it as a deviation |
+| D29 | Server step size (ours, not in the paper) | server_step, default 1.0 = the paper's update. Small local test (ResNet-18, 2 clients x 640 samples, 1 round, loss on 500 test images, start 2.58): step 1.0 gives 4.71, 0.25 gives 2.62, 0.1 gives 2.39. DECIDED 2026-12-19: 1.0, the paper's value. Kaggle quick runs (ResNet-18, all data, 5 rounds), fall in train_loss from round 1 to 5: step 1.0 0.0864, step 0.25 0.0138, step 0.1 0.0022. The small local test pointed the other way and did not hold on the full data |
+| D30 | Snapshot start size and L-BFGS steps (ours, not in the paper) | New setting snapshot_init_scale (default 1.0 = all earlier runs). Test on 2026-12-19: small CNN, CIFAR-10, 4 clients x 2 seeds, 5 local epochs, global model pretrained centrally for 780 batches. Share of the update captured (1 - match loss): scale 1.0 with 50 steps 26.4%, scale 0.1 with 50 steps 40.0%, scale 1.0 with 200 steps 33.8%, scale 0.1 with 200 steps 45.5%. Chosen by match loss, not test accuracy. PROVISIONAL: accuracy over 100 rounds (config A_osfed_cnn_noniid_g4ec0_init01it200_s1) and ResNet-18 not tested yet |
+
+## Results with the D28 fix (Kaggle T4, 2026-12-19, seed 1, snapshot start scale 1.0, 50 L-BFGS steps)
+| Run | Final test accuracy | Before the fix |
+|---|---|---|
+| CNN FedAvg, 100 rounds | 0.6632 (repeat, same config) | 0.6584 |
+| CNN OS-Fed ec0, 100 rounds | 0.4367 | 0.4350 |
+| CNN OS-Fed ec1, 100 rounds | 0.3144, unstable (best 0.4839 at round 35) | 0.1000 (NaN) |
+| ResNet-18 FedAvg, 30 rounds | not repeated | 0.6682 |
+| ResNet-18 OS-Fed ec0, 30 rounds | 0.2750 | 0.1000 |

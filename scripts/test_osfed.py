@@ -10,7 +10,7 @@ from torch import nn
 from src.client import Client, clone_state
 from src.data import FastLoader
 from src.model import build_model
-from src.osfed import OSFed, optimize_snapshot, synthetic_gradient
+from src.osfed import OSFed, make_initial_image, optimize_snapshot, synthetic_gradient
 from src.server import Server
 from src.utils import set_seed
 
@@ -63,6 +63,16 @@ def test_server_step_scales_the_update() -> None:
     print("PASS server_step scales the server update (1.0 = the paper's update)")
 
 
+def test_init_scale() -> None:
+    def start(**kw):
+        g = torch.Generator().manual_seed(0)
+        return make_initial_image("random", None, (3, 32, 32), DEV, torch.float32, generator=g, **kw)
+    plain = torch.randn(1, 3, 32, 32, generator=torch.Generator().manual_seed(0))
+    assert torch.equal(start(), plain) and torch.allclose(start(scale=0.1), 0.1 * plain)
+    assert OSFed(CFG, build_model("cnn"), DEV).init_scale == 1.0
+    print("PASS snapshot_init_scale scales the random start (default 1.0 = the old start)")
+
+
 def run(rounds: int, resume_at: int = 0) -> dict:
     set_seed(1)
     server = Server(build_model("cnn"), None, DEV)
@@ -90,5 +100,6 @@ if __name__ == "__main__":
     test_snapshot_improves_and_reported_value_is_real()
     test_bad_snapshot_is_replaced_by_zero_update()
     test_server_step_scales_the_update()
+    test_init_scale()
     test_resume_is_identical()
     print("\nALL OS-FED CHECKS PASSED")

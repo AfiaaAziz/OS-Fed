@@ -69,8 +69,12 @@ def make_initial_image(
     device: torch.device,
     dtype: torch.dtype,
     generator: torch.Generator | None = None,
+    scale: float = 1.0,
 ) -> torch.Tensor:
-    """Build the starting feature map for a snapshot (decision D4).
+    """Build the starting feature map for a snapshot (decisions D4 and D30).
+
+    `scale` is the standard deviation of the random start; it does not change
+    "first_client_image".
 
     Returns a tensor of shape [1, channels, height, width] on `device`.
     """
@@ -93,7 +97,7 @@ def make_initial_image(
             dtype=dtype,
             generator=generator,
         )
-        return noise.to(device=device)
+        return (scale * noise).to(device=device)
 
     raise ValueError(
         f"Unknown snapshot_init {snapshot_init!r}; "
@@ -394,6 +398,11 @@ class OSFed:
         self.server_step = float(cfg.get("server_step", 1.0))
         self.line_search = cfg.get("lbfgs_line_search", "strong_wolfe")
 
+        # Size of the random start. 1.0 = all runs up to 2026-12-19 (decision D30).
+        self.init_scale = float(cfg.get("snapshot_init_scale", 1.0))
+        if not self.init_scale > 0:
+            raise ValueError("snapshot_init_scale must be positive")
+
         # One random stream per client (used when snapshot_init == "random"), so
         # single-process, multi-process and resumed runs draw the same noise.
         self._rngs: dict[int, torch.Generator] = {}
@@ -454,6 +463,7 @@ class OSFed:
             self.device,
             dtype,
             generator=self._client_rng(client.client_id),
+            scale=self.init_scale,
         )
         image = nn.Parameter(image_init.detach().clone())
 

@@ -1,0 +1,18 @@
+run_id : 20261219_B_osfed_resnet18_noniid_g4ec0_s1_step0.1__quick
+device : cuda
+method : osfed
+purpose: Tier B osfed ResNet-18 (groupnorm), 30 rounds x 2 local epochs
+client sizes: [3701, 5607, 1996, 4294, 5058, 5869, 2650, 3518, 6244, 11063]
+[round   1/30] lr=0.01000 train_loss=1.5720 test_acc=0.0802 test_loss=2.4219 up=0.129MB down=446.958MB round=175.5s total=2.9min
+[round   2/30] lr=0.00997 train_loss=1.5821 test_acc=0.0952 test_loss=2.3605 up=0.129MB down=446.958MB round=170.1s total=5.8min
+[round   3/30] lr=0.00989 train_loss=1.5804 test_acc=0.0997 test_loss=2.3362 up=0.129MB down=446.958MB round=162.7s total=8.5min
+[round   4/30] lr=0.00976 train_loss=1.5623 test_acc=0.1003 test_loss=2.3237 up=0.129MB down=446.958MB round=171.9s total=11.3min
+[round   5/30] lr=0.00957 train_loss=1.5698 test_acc=0.1001 test_loss=2.3243 up=0.129MB down=446.958MB round=166.3s total=14.1min
+Stopped after round 5. Resume with:
+python -m src.run_single --resume 20261219_B_osfed_resnet18_noniid_g4ec0_s1_step0.1__quick
+
+=== checks ===
+OS-Fed snapshot upload bytes in first logged round: 129,280 total
+accuracy: round 1 = 0.0802 -> round 5 = 0.1001
+logs       : /kaggle/working/OS-Fed/logs/20261219_B_osfed_resnet18_noniid_g4ec0_s1_step0.1__quick
+checkpoints: /kaggle/working/OS-Fed/checkpoints/20261219_B_osfed_resnet18_noniid_g4ec0_s1_step0.1__quick
