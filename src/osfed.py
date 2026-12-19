@@ -241,8 +241,16 @@ def optimize_snapshot(
     max_iter: int,
     lbfgs_lr: float,
     eps: float,
+    line_search: str | None = "strong_wolfe",
 ) -> dict[str, object]:
-    """Use L-BFGS to match the snapshot gradient to target_delta."""
+    """Use L-BFGS to match the snapshot gradient to target_delta.
+
+    Safeguards added by this project (decision D28, not stated in the paper):
+      * strong-Wolfe line search, because fixed-size L-BFGS steps can overshoot
+      * the best snapshot seen is returned, not simply the last one
+      * a snapshot with match loss >= 1 (no better than sending nothing) is
+        replaced by one with zero gradient, so the client leaves the model as is
+    """
     first_parameter = next(model.parameters())
     target = target_delta.detach().to(
         device=first_parameter.device,
@@ -262,9 +270,14 @@ def optimize_snapshot(
         [image, label_logits],
         lr=lbfgs_lr,
         max_iter=max_iter,
+        line_search_fn=line_search,
     )
+    best_loss = float("inf")
+    best_image = image.detach().clone()
+    best_labels = label_logits.detach().clone()
 
     def closure() -> torch.Tensor:
+        nonlocal best_loss, best_image, best_labels
         optimizer.zero_grad(set_to_none=True)
         model.zero_grad(set_to_none=True)
 
@@ -284,9 +297,25 @@ def optimize_snapshot(
         match_loss = (generated - target).square().sum()
         match_loss = match_loss / (target.square().sum() + eps)
         match_loss.backward()
+
+        value = match_loss.item()
+        if value < best_loss:  # False for NaN
+            best_loss = value
+            best_image = image.detach().clone()
+            best_labels = label_logits.detach().clone()
         return match_loss
 
     optimizer.step(closure)
+
+    rejected = not best_loss < 1.0
+    with torch.no_grad():
+        image.copy_(best_image)
+        label_logits.copy_(best_labels)
+        if rejected:
+            # Cross-entropy has zero gradient when the soft labels equal the
+            # model's own predictions. The message keeps its normal size.
+            samples, _ = grid_samples(image, label_logits, grid_size)
+            label_logits.copy_(model(samples))
 
     model.zero_grad(set_to_none=True)
     final_gradient = synthetic_gradient(
@@ -318,6 +347,7 @@ def optimize_snapshot(
         "match_loss": match_loss_value,
         "cosine_similarity": cosine,
         "residual_ratio": residual_ratio,
+        "rejected": rejected,
     }
 
 
@@ -360,17 +390,35 @@ class OSFed:
             raise ValueError("snapshot_shape must be [channels, height, width]")
         self.snapshot_shape = (int(shape[0]), int(shape[1]), int(shape[2]))
 
-        # Reproducible random init (used only when snapshot_init == "random").
-        self._rng = torch.Generator()
-        self._rng.manual_seed(int(cfg.get("seed", 0)) * 7919 + 13)
+        # 1.0 = the paper's update. A smaller value damps it (decision D29).
+        self.server_step = float(cfg.get("server_step", 1.0))
+        self.line_search = cfg.get("lbfgs_line_search", "strong_wolfe")
 
-    def state_dict(self) -> dict[int, torch.Tensor]:
-        """Return client error vectors for checkpointing."""
-        return self.error_feedback.state_dict()
+        # One random stream per client (used when snapshot_init == "random"), so
+        # single-process, multi-process and resumed runs draw the same noise.
+        self._rngs: dict[int, torch.Generator] = {}
 
-    def load_state_dict(self, state: Mapping[int, torch.Tensor]) -> None:
-        """Restore client error vectors from a checkpoint."""
-        self.error_feedback.load_state_dict(state)
+    def _client_rng(self, client_id: int) -> torch.Generator:
+        if client_id not in self._rngs:
+            generator = torch.Generator()
+            generator.manual_seed(
+                int(self.cfg.get("seed", 0)) * 1_000_003 + client_id * 7919 + 13
+            )
+            self._rngs[client_id] = generator
+        return self._rngs[client_id]
+
+    def state_dict(self) -> dict[str, dict[int, torch.Tensor]]:
+        """Return client errors and random states for checkpointing."""
+        return {
+            "errors": self.error_feedback.state_dict(),
+            "rng": {cid: g.get_state() for cid, g in self._rngs.items()},
+        }
+
+    def load_state_dict(self, state: Mapping) -> None:
+        """Restore a checkpoint (older ones hold only the error vectors)."""
+        self.error_feedback.load_state_dict(state.get("errors", {}) if "rng" in state else state)
+        for cid, rng_state in state.get("rng", {}).items():
+            self._client_rng(int(cid)).set_state(rng_state)
 
     def client_update(
         self,
@@ -405,7 +453,7 @@ class OSFed:
             self.snapshot_shape,
             self.device,
             dtype,
-            generator=self._rng,
+            generator=self._client_rng(client.client_id),
         )
         image = nn.Parameter(image_init.detach().clone())
 
@@ -430,14 +478,18 @@ class OSFed:
             max_iter=int(self.cfg["lbfgs_max_iter"]),
             lbfgs_lr=float(self.cfg["lbfgs_lr"]),
             eps=float(self.cfg["snapshot_eps"]),
+            line_search=self.line_search,
         )
+        if result["rejected"]:
+            print(f"  client {client.client_id}: snapshot rejected (match loss >= 1), no update sent")
         snapshot_seconds = time.perf_counter() - start
 
         if bool(self.cfg["error_compensation"]):
             self.error_feedback.update(
                 client.client_id,
                 target_delta,
-                result["synthetic_gradient"],
+                # what the server really applies, so a damped part is not lost
+                self.server_step * result["synthetic_gradient"],
             )
         else:
             self.error_feedback.clear(client.client_id, target_delta)
@@ -494,7 +546,7 @@ class OSFed:
         ]
         gradients = torch.autograd.grad(loss, parameters)
 
-        # Paper's update: w_next = w_current − mean snapshot gradient.
+        # Paper's update (server_step = 1): w_next = w_current − mean snapshot gradient.
         with torch.no_grad():
             for parameter, gradient in zip(parameters, gradients):
-                parameter.add_(gradient, alpha=-1.0)
+                parameter.add_(gradient, alpha=-self.server_step)

@@ -42,7 +42,7 @@ def load_cifar10(data_dir: Optional[str | Path] = None, download: bool = True) -
     data_dir.mkdir(parents=True, exist_ok=True)
     cache = data_dir / "cifar10_uint8.pt"
     if cache.exists():
-        blob = torch.load(cache, map_location="cpu", weights_only=True)
+        blob = torch.load(cache, map_location="cpu", weights_only=True, mmap=True)  # processes share the pages
         return CifarData(**blob)
 
     from torchvision.datasets import CIFAR10  # imported here so tests work without torchvision

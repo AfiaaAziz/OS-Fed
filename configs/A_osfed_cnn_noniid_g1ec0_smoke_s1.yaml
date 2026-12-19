@@ -22,6 +22,7 @@ aggregation: uavg           # OS-Fed ignores this (server uses Eq. 3, equal weig
 grid_size: 1                # M=1 to start (plan 8.4). Change to 4 later for the CIFAR default.
 lbfgs_max_iter: 20          # D5 placeholder; tuning will tell us the right value
 lbfgs_lr: 1.0               # L-BFGS default step
+lbfgs_line_search: strong_wolfe
 snapshot_eps: 1.0e-8        # D6
 snapshot_init: first_client_image   # D4 placeholder; tuning compares this vs random
 error_compensation: false   # ec0 variant

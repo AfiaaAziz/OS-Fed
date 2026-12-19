@@ -18,6 +18,7 @@ aggregation: uavg
 grid_size: 4
 lbfgs_max_iter: 20
 lbfgs_lr: 1.0
+lbfgs_line_search: strong_wolfe
 snapshot_eps: 1.0e-08
 snapshot_init: first_client_image
 error_compensation: false

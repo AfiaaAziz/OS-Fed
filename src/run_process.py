@@ -19,8 +19,8 @@ Plan notes honoured:
 NOTE: this file is written on Windows but is meant to run on the Ubuntu VM
 (small CNN, CPU). It is syntax-checked, not executed here. The plan's check is:
 a 3-round process run with the same seed should match the single-process run
-(tiny numeric differences allowed). FedAvg matches closely; OS-Fed uses one RNG
-per process so it will be close, not bit-identical. Test on the VM.
+(tiny numeric differences allowed). Each OS-Fed client has its own random
+stream, so both runners start from the same snapshot noise.
 
 Run from the project root:
     python -m src.run_process --config configs/A_fedavg_cnn_noniid_r3_s1.yaml
@@ -62,6 +62,9 @@ from src.server import Server
 from src.utils import env_report, get_device, project_root, set_seed, today_stamp
 
 METHODS = {"fedavg": FedAvg, "osfed": OSFed}
+
+# Server time per round outside the client-time formula (needed by the Step 11 validation).
+SERVER_COLUMNS = ["server_update_s", "server_eval_s"]
 
 REQUIRED = [
     "tier", "method", "model", "partition", "n_clients", "rounds",
@@ -141,6 +144,20 @@ def client_worker(client_id, cfg, indices, device_str, in_q, out_q, net_cfg, n_c
 # --------------------------------------------------------------------------- #
 # Server (main process)                                                        #
 # --------------------------------------------------------------------------- #
+def get_from_clients(out_q, procs, timeout: float):
+    """Like out_q.get(timeout), but stop within seconds if a client process died."""
+    deadline = time.monotonic() + timeout
+    while True:
+        dead = [cid for cid, p in procs.items() if not p.is_alive()]
+        try:
+            return out_q.get(timeout=min(5.0, max(0.1, deadline - time.monotonic())))
+        except queue_mod.Empty:
+            if dead:
+                raise RuntimeError(f"client process(es) {dead} died, stopping the run") from None
+            if time.monotonic() >= deadline:
+                raise
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
@@ -206,9 +223,9 @@ def main() -> None:
 
     # Loggers (same columns as run_single.py).
     if method_name == "osfed":
-        rounds_columns, clients_columns = ROUNDS_COLUMNS_OSFED, CLIENTS_COLUMNS_OSFED + NET_CLIENT_COLUMNS
+        rounds_columns, clients_columns = ROUNDS_COLUMNS_OSFED + SERVER_COLUMNS, CLIENTS_COLUMNS_OSFED + NET_CLIENT_COLUMNS
     else:
-        rounds_columns, clients_columns = ROUNDS_COLUMNS, CLIENTS_COLUMNS + NET_CLIENT_COLUMNS
+        rounds_columns, clients_columns = ROUNDS_COLUMNS + SERVER_COLUMNS, CLIENTS_COLUMNS + NET_CLIENT_COLUMNS
     rounds_log = CsvLogger(run_dir / "rounds.csv", rounds_columns)
     clients_log = CsvLogger(run_dir / "clients.csv", clients_columns)
 
@@ -237,7 +254,7 @@ def main() -> None:
     # wait for every worker to report READY
     ready = 0
     while ready < n_clients:
-        tag, _ = out_q.get(timeout=args.timeout)
+        tag, _ = get_from_clients(out_q, procs, args.timeout)
         if tag == "READY":
             ready += 1
     print(f"all {n_clients} client processes ready")
@@ -265,7 +282,7 @@ def main() -> None:
         last_arrival = None
         while len(results) < n_clients:
             try:
-                tag, payload = out_q.get(timeout=args.timeout)
+                tag, payload = get_from_clients(out_q, procs, args.timeout)
             except queue_mod.Empty:
                 timeouts += 1
                 print(f"!! timeout waiting for clients in round {round_number} "
@@ -323,8 +340,11 @@ def main() -> None:
             }, indent=2), encoding="utf-8")
 
         # aggregate + evaluate on the server
+        t0 = time.perf_counter()
         server_method.server_update(server, messages, counts)
+        t1 = time.perf_counter()
         test_loss, test_acc = server.evaluate()
+        t2 = time.perf_counter()
 
         round_seconds = time.perf_counter() - round_start
         cumulative_wall_s += round_seconds
@@ -338,6 +358,7 @@ def main() -> None:
             "server_wait_s": round(server_wait_s, 3),
             "cum_wall_s": round(cumulative_wall_s, 3),
             "max_client_compute_s": round(max(client_compute_times), 3),
+            "server_update_s": round(t1 - t0, 3), "server_eval_s": round(t2 - t1, 3),
         }
         if method_name == "osfed":
             row.update(

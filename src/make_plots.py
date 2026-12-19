@@ -29,7 +29,7 @@ from src.utils import project_root
 RUNS = [
     ("FedAvg (wavg)",        "*_A_fedavg_cnn_noniid_wavg_s1__net0", "-"),
     ("OS-Fed g4 (ec0)",      "*_A_osfed_cnn_noniid_g4ec0_s1__net0", "-"),
-    ("OS-Fed g4 (ec1, diverged)", "*_A_osfed_cnn_noniid_g4ec1_s1__net0", "--"),
+    ("OS-Fed g4 (ec1)", "*_A_osfed_cnn_noniid_g4ec1_s1__net0", "--"),
 ]
 
 # Paper Table 2 (CIFAR-10, ResNet-18). Kept SEPARATE - NOT our results.
@@ -67,6 +67,8 @@ def main() -> None:
             print(f"skip (no run found): {label}")
             continue
         df = pd.read_csv(run_dir / "rounds.csv")
+        if df["test_loss"].isna().any():
+            label = label.replace("(ec1)", "(ec1, diverged)")
         loaded.append((label, df, style))
         print(f"loaded {label}: {run_dir.name} ({len(df)} rounds)")
 
@@ -95,7 +97,7 @@ def main() -> None:
     plt.xscale("log")
     plt.xlabel("cumulative upload (MB, all clients) - log scale")
     plt.ylabel("test accuracy")
-    plt.title("E1: accuracy vs upload cost (lower-right is better)")
+    plt.title("E1: accuracy vs upload cost (upper-left is better)")
     plt.ylim(0, 1)
     plt.grid(True, alpha=0.3, which="both")
     plt.legend()
