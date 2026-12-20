@@ -322,6 +322,10 @@ def validate_runs(reference: Run, emulated: Sequence[Run], tol: float) -> pd.Dat
     reference: a REAL run with condition net0 (same config, same machine). Its logs predict the emulated runs.
     overhead per round = measured round time - slowest client compute time of the reference
                          (evaluation, aggregation, message passing, process start-up in round 1)
+
+    formula_error_pct (needs the server_update_s and server_eval_s columns) tests the formula alone: the
+    emulated run's own compute times + formula, against its measured round time without the server's own work.
+    Round 1 is left out because it also contains the start-up of the client processes.
     """
     ref_cfg = parse_condition("net0")
     ref_rt = round_times(reference.clients, ref_cfg)
@@ -340,15 +344,24 @@ def validate_runs(reference: Run, emulated: Sequence[Run], tol: float) -> pd.Dat
         own = own_formula + ref_overhead.loc[common]
         own_overhead = meas - own_formula
         err = (pred.sum() - meas.sum()) / meas.sum()
+        formula_err = float("nan")
+        later = [x for x in common if x > 1]
+        if later and {"server_update_s", "server_eval_s"} <= set(em.rounds.columns):
+            log = em.rounds.set_index("round").loc[later]
+            no_server = (log["round_wall_s"] - log["server_update_s"] - log["server_eval_s"]).sum()
+            formula_err = 100 * float((own_formula.loc[later].sum() - no_server) / no_server)
         err_model = (own.sum() - meas.sum()) / meas.sum()
         rows.append({
             "condition": code, "rounds": len(common),
             "measured_total_s": round(float(meas.sum()), 2), "predicted_total_s": round(float(pred.sum()), 2),
             "rel_error_pct": round(100 * float(err), 2),
             "model_only_error_pct": round(100 * float(err_model), 2),
+            "formula_error_pct": round(formula_err, 2),
             "ref_overhead_mean_s": round(float(ref_overhead.loc[common].mean()), 2),
             "own_overhead_mean_s": round(float(own_overhead.mean()), 2),
             "tolerance_pct": 100 * tol, "result": "PASS" if abs(err) <= tol else "FAIL",
+            "formula_result": "not logged" if formula_err != formula_err else
+                              ("PASS" if abs(formula_err) <= 100 * tol else "FAIL"),
         })
     return pd.DataFrame(rows)
 
@@ -371,6 +384,7 @@ def run_validate(args, root: Path) -> int:
     failed = table[table["result"] == "FAIL"]
     if len(failed):
         print("\nSome conditions differ by more than the tolerance. Find the cause BEFORE using the grid:")
+        print("  * formula_result PASS -> the formula is right; the two real runs had different compute or server times.")
         print("  * rel_error large but model_only_error small  -> compute times differ between the two real runs "
               "(a loaded machine). Repeat the runs when nothing else is running, or use more rounds.")
         print("  * both large and own_overhead_mean_s far from ref_overhead_mean_s -> the pauses or the formula "

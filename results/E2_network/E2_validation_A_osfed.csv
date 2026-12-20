@@ -1,0 +1,2 @@
+condition,rounds,measured_total_s,predicted_total_s,rel_error_pct,model_only_error_pct,formula_error_pct,ref_overhead_mean_s,own_overhead_mean_s,tolerance_pct,result,formula_result
+bw10-d50-slow2x2,3,188.41,176.96,-6.08,1.08,-0.13,5.19,4.51,5.0,FAIL,PASS

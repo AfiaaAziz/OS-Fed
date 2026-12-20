@@ -1,5 +1,5 @@
-condition,rounds,measured_total_s,predicted_total_s,rel_error_pct,model_only_error_pct,ref_overhead_mean_s,own_overhead_mean_s,tolerance_pct,result
-bw10,3,123.44,232.53,88.38,62.25,49.35,23.74,5.0,FAIL
-bw10-d50,3,118.56,232.83,96.37,70.17,49.35,21.62,5.0,FAIL
-slow2x2,3,252.47,294.56,16.67,19.97,49.35,32.54,5.0,FAIL
-bw10-d50-slow2x2,3,157.1,305.32,94.35,52.32,49.35,21.95,5.0,FAIL
+condition,rounds,measured_total_s,predicted_total_s,rel_error_pct,model_only_error_pct,formula_error_pct,ref_overhead_mean_s,own_overhead_mean_s,tolerance_pct,result,formula_result
+bw10,3,43.74,55.22,26.25,15.17,-1.48,7.85,5.64,5.0,FAIL,PASS
+bw10-d50,3,43.25,55.52,28.38,17.54,-1.41,7.85,5.32,5.0,FAIL,PASS
+slow2x2,3,45.64,63.64,39.42,15.96,-1.2,7.85,5.42,5.0,FAIL,PASS
+bw10-d50-slow2x2,3,63.06,74.4,18.0,10.3,-0.55,7.85,5.68,5.0,FAIL,PASS

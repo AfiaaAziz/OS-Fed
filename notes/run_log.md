@@ -14,3 +14,5 @@
 | 20261122_A_fedavg_cnn_noniid_wavg_s1__net0 | 2026-11-22 |  | FedAvg main baseline, small CNN, non-IID, data-size weighted, seed 1 | done | final test_acc=0.6584 |
 | 20261126_A_fedavg_cnn_noniid_pcheck_s1__net0 | 2026-11-26 | oop | step 9 check: single-process vs multi-process FedAvg, small data | started |  |
 | 20261126_A_fedavg_cnn_noniid_pcheck_s1__net0 | 2026-11-26 | oop | step 9 check: single-process vs multi-process FedAvg, small data | done | final test_acc=0.1639 |
+| 20261220_A_osfed_cnn_noniid_pcheck_s1__net0 | 2026-12-20 | oop | multi-process OS-Fed check, small data (same size as the FedAvg pcheck) | started |  |
+| 20261220_A_osfed_cnn_noniid_pcheck_s1__net0 | 2026-12-20 | oop | multi-process OS-Fed check, small data (same size as the FedAvg pcheck) | done | final test_acc=0.1479 |

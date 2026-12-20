@@ -1,0 +1,31 @@
+purpose: multi-process OS-Fed check, small data (same size as the FedAvg pcheck)
+tier: A
+method: osfed
+model: cnn
+norm: batch
+partition: cifar10_dir0.5_c10_seed100
+n_clients: 10
+samples_per_client: 500
+rounds: 3
+local_epochs: 2
+batch_size: 64
+lr: 0.01
+lr_schedule: cosine
+momentum: 0.0
+weight_decay: 0.0
+seed: 1
+aggregation: uavg
+grid_size: 4
+lbfgs_max_iter: 200
+lbfgs_lr: 1.0
+lbfgs_line_search: strong_wolfe
+snapshot_eps: 1.0e-08
+snapshot_init: random
+snapshot_init_scale: 0.1
+error_compensation: false
+snapshot_shape:
+- 3
+- 32
+- 32
+num_classes: 10
+ckpt_every: 1
