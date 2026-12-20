@@ -1,0 +1,4 @@
+run_id,round,test_acc,test_loss,upload_bytes_total,download_bytes_total,round_wall_s,server_wait_s,cum_wall_s,max_client_compute_s,server_update_s,server_eval_s
+20261220_A_fedavg_cnn_noniid_pcheck_s1__bw100-up1_proc,1,0.1448,2.2941,21803920,21803920,27.998,0.425,27.998,3.332,0.004,2.546
+20261220_A_fedavg_cnn_noniid_pcheck_s1__bw100-up1_proc,2,0.1562,2.275,21803920,21803920,24.282,0.708,52.28,4.151,0.002,2.433
+20261220_A_fedavg_cnn_noniid_pcheck_s1__bw100-up1_proc,3,0.1639,2.268,21803920,21803920,24.131,0.637,76.411,3.613,0.002,2.821

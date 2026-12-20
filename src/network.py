@@ -3,6 +3,8 @@
 Condition code (section 18 of the plan). Tokens are joined with a dash:
     net0               no limit, no slow clients
     bw<Mbps>           bandwidth of every client's link, e.g. bw10   (1 Mbps = 1,000,000 bit/s)
+    up<Mbps>           different bandwidth for uploads only, e.g. bw100-up1 (download 100, upload 1 Mbps);
+                       without bw, downloads have no limit
     d<ms>              delay added to every message, e.g. d50
     slow<n>x<factor>   the LAST n clients are <factor> times slower, e.g. slow2x2
     examples: bw10   d50   bw10-d50   slow2x2   bw10-d50-slow2x2   bw1-d200-slow5x4
@@ -32,6 +34,7 @@ from typing import Optional, Sequence, Tuple
 NET_CLIENT_COLUMNS = ["net_download_s", "slow_extra_s", "net_upload_s"]
 
 _BW = re.compile(r"^bw(\d+(?:\.\d+)?)$")
+_UP = re.compile(r"^up(\d+(?:\.\d+)?)$")
 _DELAY = re.compile(r"^d(\d+(?:\.\d+)?)$")
 _SLOW = re.compile(r"^slow(\d+)x(\d+(?:\.\d+)?)$")
 
@@ -43,9 +46,16 @@ class NetworkConfig:
     n_slow: int = 0
     slow_factor: float = 1.0
     code: str = "net0"
+    upload_mbps: Optional[float] = None      # None = same as bandwidth_mbps
+
+    @property
+    def upload_bandwidth_mbps(self) -> Optional[float]:
+        return self.bandwidth_mbps if self.upload_mbps is None else self.upload_mbps
 
     def describe(self) -> str:
         bw = "unlimited" if self.bandwidth_mbps is None else f"{self.bandwidth_mbps:g} Mbps"
+        if self.upload_mbps is not None:
+            bw += f" down / {self.upload_mbps:g} Mbps up"
         slow = "none" if self.n_slow == 0 else f"{self.n_slow} client(s) x{self.slow_factor:g} slower"
         return f"{self.code}: bandwidth {bw}, delay {self.delay_ms:g} ms, slow clients {slow}"
 
@@ -55,7 +65,7 @@ def parse_condition(code: str) -> NetworkConfig:
     code = (code or "").strip()
     if code in ("", "net0"):
         return NetworkConfig()
-    bw = delay = slow = None
+    bw = up = delay = slow = None
     for tok in code.split("-"):
         if tok == "net0":
             raise ValueError("'net0' must be used alone")
@@ -65,6 +75,14 @@ def parse_condition(code: str) -> NetworkConfig:
                 raise ValueError(f"bandwidth given twice in '{code}'")
             bw = float(m.group(1))
             if bw <= 0:
+                raise ValueError("bandwidth must be above 0")
+            continue
+        m = _UP.match(tok)
+        if m:
+            if up is not None:
+                raise ValueError(f"upload bandwidth given twice in '{code}'")
+            up = float(m.group(1))
+            if up <= 0:
                 raise ValueError("bandwidth must be above 0")
             continue
         m = _DELAY.match(tok)
@@ -81,9 +99,10 @@ def parse_condition(code: str) -> NetworkConfig:
             if slow[1] < 1.0:
                 raise ValueError("slowdown factor must be at least 1")
             continue
-        raise ValueError(f"unknown token '{tok}' in condition '{code}' (use bw<Mbps>, d<ms>, slow<n>x<factor>)")
+        raise ValueError(f"unknown token '{tok}' in condition '{code}' (use bw<Mbps>, up<Mbps>, d<ms>, slow<n>x<factor>)")
     n_slow, factor = slow if slow else (0, 1.0)
-    return NetworkConfig(bandwidth_mbps=bw, delay_ms=delay or 0.0, n_slow=n_slow, slow_factor=factor, code=code)
+    return NetworkConfig(bandwidth_mbps=bw, delay_ms=delay or 0.0, n_slow=n_slow, slow_factor=factor, code=code,
+                         upload_mbps=up)
 
 
 def transfer_seconds(n_bytes: int, bandwidth_mbps: Optional[float], delay_ms: float) -> float:
@@ -118,8 +137,9 @@ class NetworkEmulator:
     def is_slow(self, client_id: int) -> bool:
         return client_id in self.slow_ids
 
-    def message_seconds(self, n_bytes: int) -> float:
-        return transfer_seconds(n_bytes, self.cfg.bandwidth_mbps, self.cfg.delay_ms)
+    def message_seconds(self, n_bytes: int, upload: bool = False) -> float:
+        bandwidth = self.cfg.upload_bandwidth_mbps if upload else self.cfg.bandwidth_mbps
+        return transfer_seconds(n_bytes, bandwidth, self.cfg.delay_ms)
 
     def extra_seconds(self, client_id: int, compute_s: float) -> float:
         return slow_extra_seconds(compute_s, self.cfg.slow_factor) if self.is_slow(client_id) else 0.0
@@ -127,7 +147,7 @@ class NetworkEmulator:
     def predicted_client_seconds(self, client_id: int, download_bytes: int, upload_bytes: int,
                                  compute_s: float) -> float:
         return (self.message_seconds(download_bytes) + compute_s
-                + self.extra_seconds(client_id, compute_s) + self.message_seconds(upload_bytes))
+                + self.extra_seconds(client_id, compute_s) + self.message_seconds(upload_bytes, upload=True))
 
     # ---- real pauses
     @staticmethod
@@ -147,7 +167,7 @@ class NetworkEmulator:
 
     def pause_upload(self, n_bytes: int) -> float:
         """Call right before the client puts its message on the queue."""
-        return self._pause(self.message_seconds(n_bytes))
+        return self._pause(self.message_seconds(n_bytes, upload=True))
 
 
 def main() -> None:
@@ -163,7 +183,7 @@ def main() -> None:
     print(cfg.describe())
     print(f"slow client ids: {list(emu.slow_ids)}")
     print(f"one download = {emu.message_seconds(args.download_bytes):.3f} s, "
-          f"one upload = {emu.message_seconds(args.upload_bytes):.3f} s\n")
+          f"one upload = {emu.message_seconds(args.upload_bytes, upload=True):.3f} s\n")
     times = [emu.predicted_client_seconds(c, args.download_bytes, args.upload_bytes, args.compute)
              for c in range(args.clients)]
     for c, t in enumerate(times):

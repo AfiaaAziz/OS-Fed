@@ -48,6 +48,23 @@ def test_formula_and_real_pause() -> None:
     print(f"PASS 1,000,000 bytes at 8 Mbps: {t0:.3f} s (expected 1.00); with 50 ms delay: {t50:.3f} s (expected 1.05); net0: no pause")
 
 
+def test_slow_upload() -> None:
+    c = parse_condition("bw100-up1-d50")
+    assert (c.bandwidth_mbps, c.upload_bandwidth_mbps, c.delay_ms) == (100.0, 1.0, 50.0), c
+    assert parse_condition("bw10").upload_bandwidth_mbps == 10.0          # no up token: same speed both ways
+    assert parse_condition("up1").bandwidth_mbps is None
+    for bad in ["up0", "up", "up1-up2"]:
+        try:
+            parse_condition(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"'{bad}' should have been rejected")
+    emu = NetworkEmulator(parse_condition("bw8-up2"), 10)
+    down, up = emu.pause_download(100_000), emu.pause_upload(100_000)
+    assert approx(down, 0.1) and approx(up, 0.4), (down, up)
+    print(f"PASS slow upload: 100,000 bytes at 8 Mbps down {down:.3f} s (expected 0.10), 2 Mbps up {up:.3f} s (expected 0.40)")
+
+
 def test_slow_clients() -> None:
     assert slow_client_ids(2, 10) == (8, 9) and slow_client_ids(0, 10) == ()
     emu = NetworkEmulator(parse_condition("slow2x4"), 10)
@@ -92,6 +109,7 @@ def test_parallel_processes() -> None:
 if __name__ == "__main__":
     test_parse()
     test_formula_and_real_pause()
+    test_slow_upload()
     test_slow_clients()
     test_parallel_processes()
     print("\nALL STEP 10 CHECKS PASSED")

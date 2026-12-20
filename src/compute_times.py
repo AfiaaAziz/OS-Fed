@@ -8,7 +8,7 @@ client's compute time and message bytes, and CALCULATE the round time for any co
     straggler wait = slowest client time - fastest client time
     transfer time of one message = bytes x 8 / (Mbps x 1e6) + delay        (same formula as src/network.py)
 
-Two commands (run from the project root):
+Three commands (run from the project root):
 
   grid      tables and plots for E2 (bandwidth, delay) and E3 (slow clients)
             python -m src.compute_times grid --tier A --run fedavg=logs/<run> --run osfed=logs/<run>
@@ -16,6 +16,10 @@ Two commands (run from the project root):
   validate  compare the calculation with really emulated runs (Step 10) on the small CNN
             python -m src.compute_times validate --tier A --reference logs/<net0_proc_run> \
                    --emulated logs/<bw10_proc_run> --emulated logs/<slow2x2_proc_run> ...
+
+  uplink    E2 again, but uploads are slower than downloads (time to several target accuracies)
+            python -m src.compute_times uplink --tier A --targets 0.30,0.40,0.45 --run fedavg=logs/<run> \
+                   --run osfed=logs/<run>
 
 Outputs (names follow section 18 of the plan):
   results/E2_network/E2_summary_<tier>.csv, E2_time_to_target_<tier>.png, E2_round_time_<tier>.png,
@@ -111,7 +115,7 @@ def per_client_times(clients: pd.DataFrame, cfg: NetworkConfig) -> pd.DataFrame:
     factor = np.where(clients["client_id"].isin(slow), cfg.slow_factor, 1.0)
     out = clients.copy()
     out["down_s"] = message_seconds(out["download_bytes"], cfg.bandwidth_mbps, cfg.delay_ms)
-    out["up_s"] = message_seconds(out["upload_bytes"], cfg.bandwidth_mbps, cfg.delay_ms)
+    out["up_s"] = message_seconds(out["upload_bytes"], cfg.upload_bandwidth_mbps, cfg.delay_ms)
     out["eff_compute_s"] = out["compute_s"] * factor
     out["client_total_s"] = out["down_s"] + out["eff_compute_s"] + out["up_s"]
     return out
@@ -315,6 +319,49 @@ def run_grid(args, root: Path) -> None:
     print("time_to_target empty = the run never reached the target accuracy")
 
 
+# ------------------------------------------------------------------ command: uplink
+def run_uplink(args, root: Path) -> None:
+    runs = [load_run(*spec.split("=", 1)) for spec in args.run]
+    if len({r.device for r in runs}) > 1:
+        print("WARNING: the runs were measured on DIFFERENT hardware. Compute times are not comparable.")
+    ups, targets = parse_floats(args.up), parse_floats(args.targets)
+    rows = []
+    for up in ups:
+        code = f"bw{fmt(args.down)}-up{fmt(up)}"
+        for target in targets:
+            for run in runs:
+                s = summarize(run, code, "E2_uplink", target, 0.0)
+                rows.append({"condition": code, "download_mbps": args.down, "upload_mbps": up, "run": run.label,
+                             **{k: s[k] for k in ("mean_round_s", "target_acc", "round_reached", "time_to_target_s")}})
+    df = pd.DataFrame(rows)
+    out = root / "results" / "E2_network"
+    out.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out / f"E2_uplink_{args.tier}.csv", index=False)
+
+    plt = _plt()
+    fig, axes = plt.subplots(1, len(targets), figsize=(4.2 * len(targets), 4), sharey=True, squeeze=False)
+    for ax, target in zip(axes[0], targets):
+        for label, sub in df[df["target_acc"] == target].groupby("run", sort=False):
+            ax.plot(range(len(ups)), sub["time_to_target_s"].astype(float), marker="o", label=label)
+        ax.set_xticks(range(len(ups)))
+        ax.set_xticklabels([fmt(u) for u in ups])
+        ax.set_yscale("log")
+        ax.set_xlabel("upload speed (Mbps)")
+        ax.set_title(f"target accuracy {100 * target:g}%")
+        ax.grid(alpha=0.3)
+    axes[0][0].set_ylabel(f"time to target (s), download {fmt(args.down)} Mbps")
+    axes[0][0].legend()
+    fig.tight_layout()
+    fig.savefig(out / f"E2_uplink_{args.tier}.png", dpi=150)
+    plt.close(fig)
+
+    wide = df.pivot_table(index=["target_acc", "upload_mbps"], columns="run", values="time_to_target_s", sort=False)
+    wide["faster"] = wide.idxmin(axis=1)
+    print(f"\nCalculated seconds to reach each target accuracy (download {fmt(args.down)} Mbps):\n")
+    print(wide.reset_index().to_string(index=False))
+    print(f"\nsaved E2_uplink_{args.tier}.csv and E2_uplink_{args.tier}.png in {out}")
+
+
 # ------------------------------------------------------------------ command: validate
 def validate_runs(reference: Run, emulated: Sequence[Run], tol: float) -> pd.DataFrame:
     """Compare the calculation with really emulated runs.
@@ -410,6 +457,13 @@ def main(argv: Optional[Sequence[str]] = None, root: Optional[Path] = None) -> i
     g.add_argument("--slow", default="2x2,2x4,5x2,5x4", help="slow settings <n>x<factor>")
     g.add_argument("--server-overhead", type=float, default=0.0, help="constant seconds added to every round")
 
+    u = sub.add_parser("uplink", help="time to target accuracy when uploads are slower than downloads")
+    u.add_argument("--tier", default="A")
+    u.add_argument("--run", action="append", required=True, help="label=path/to/run, repeat for each method")
+    u.add_argument("--targets", default="0.30,0.40,0.45", help="target accuracies")
+    u.add_argument("--down", type=float, default=100.0, help="download speed in Mbps")
+    u.add_argument("--up", default="10,5,1,0.5,0.1", help="upload speeds in Mbps")
+
     v = sub.add_parser("validate", help="compare the calculation with really emulated runs")
     v.add_argument("--tier", default="A")
     v.add_argument("--reference", required=True, help="a real net0 run of the same config on the same machine")
@@ -419,6 +473,9 @@ def main(argv: Optional[Sequence[str]] = None, root: Optional[Path] = None) -> i
     args = ap.parse_args(argv)
     if args.cmd == "grid":
         run_grid(args, root)
+        return 0
+    if args.cmd == "uplink":
+        run_uplink(args, root)
         return 0
     return run_validate(args, root)
 

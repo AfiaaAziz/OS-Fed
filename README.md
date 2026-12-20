@@ -86,6 +86,16 @@ python -m src.compute_times grid --tier A \
   --run osfed=logs/20261219_A_osfed_cnn_noniid_g4ec0_init01it200_s1__net0
 ```
 
+Time to a target accuracy when the upload is slower than the download (100 Mbps down by default):
+
+```bash
+python -m src.compute_times uplink --tier A --targets 0.30,0.40,0.45,0.483 \
+  --run fedavg=logs/20261219_A_fedavg_cnn_noniid_wavg_s1__net0 \
+  --run osfed=logs/20261219_A_osfed_cnn_noniid_g4ec0_init01it200_s1__net0
+```
+
+To emulate such a link with real processes, use a condition such as `bw100-up1` (100 Mbps down, 1 Mbps up).
+
 The files are saved in `results/`.
 
 ## What to keep in mind

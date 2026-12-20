@@ -1,0 +1,2 @@
+condition,rounds,measured_total_s,predicted_total_s,rel_error_pct,model_only_error_pct,formula_error_pct,ref_overhead_mean_s,own_overhead_mean_s,tolerance_pct,result,formula_result
+bw100-up1,3,115.97,118.94,2.56,-0.93,-0.21,5.19,5.55,5.0,PASS,PASS

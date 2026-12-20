@@ -51,7 +51,7 @@ def main() -> None:
 
     compute = clients["local_train_s"] + clients["snapshot_opt_s"].fillna(0.0)
     exp_down = clients["download_bytes"].apply(lambda b: transfer_seconds(int(b), cfg.bandwidth_mbps, cfg.delay_ms))
-    exp_up = clients["upload_bytes"].apply(lambda b: transfer_seconds(int(b), cfg.bandwidth_mbps, cfg.delay_ms))
+    exp_up = clients["upload_bytes"].apply(lambda b: transfer_seconds(int(b), cfg.upload_bandwidth_mbps, cfg.delay_ms))
     exp_extra = [emu.extra_seconds(int(c), float(t)) for c, t in zip(clients["client_id"], compute)]
     exp_extra = pd.Series(exp_extra, index=clients.index)
 
