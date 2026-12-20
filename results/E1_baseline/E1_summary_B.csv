@@ -1,0 +1,4 @@
+method,rounds,final_test_acc,best_test_acc,upload_MB_per_round_total,download_MB_per_round_total,total_upload_MB,rounds_to_0.25
+FedAvg (wavg),30,0.6682,0.6682,446.9585,446.9585,13408.75,2
+"OS-Fed, better start (D30)",30,0.2854,0.2854,0.1293,446.9585,3.88,17
+OS-Fed g4 (ec0),30,0.275,0.275,0.1293,446.9585,3.88,17

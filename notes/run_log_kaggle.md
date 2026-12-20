@@ -27,3 +27,7 @@
 | 20261219_A_osfed_cnn_noniid_g4ec1_s1__net0 | 2026-12-19 |  | OS-Fed MAIN E1: g4 ec1, 10 clients, 100 rounds | done | final test_acc=0.3144 |
 | 20261219_B_osfed_resnet18_noniid_g4ec0_s1__net0 | 2026-12-19 |  | Tier B osfed ResNet-18 (groupnorm), 30 rounds x 2 local epochs | started |  |
 | 20261219_B_osfed_resnet18_noniid_g4ec0_s1__net0 | 2026-12-19 |  | Tier B osfed ResNet-18 (groupnorm), 30 rounds x 2 local epochs | done | final test_acc=0.2750 |
+| 20261219_A_osfed_cnn_noniid_g4ec0_init01it200_s1__net0 | 2026-12-19 |  | OS-Fed better snapshot start: g4 ec0, init scale 0.1, 200 L-BFGS steps, 100 rounds | started |  |
+| 20261219_A_osfed_cnn_noniid_g4ec0_init01it200_s1__net0 | 2026-12-19 |  | OS-Fed better snapshot start: g4 ec0, init scale 0.1, 200 L-BFGS steps, 100 rounds | done | final test_acc=0.5084 |
+| 20261219_B_osfed_resnet18_noniid_g4ec0_init01it200_s1__net0 | 2026-12-19 |  | Tier B osfed ResNet-18 (groupnorm), 30 rounds x 2 local epochs, init scale 0.1, 200 L-BFGS steps | started |  |
+| 20261219_B_osfed_resnet18_noniid_g4ec0_init01it200_s1__net0 | 2026-12-19 |  | Tier B osfed ResNet-18 (groupnorm), 30 rounds x 2 local epochs, init scale 0.1, 200 L-BFGS steps | done | final test_acc=0.2854 |
