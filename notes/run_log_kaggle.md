@@ -39,3 +39,7 @@
 | 20261220_A_fedavg_cnn_noniid_wavg_s3__net0 | 2026-12-20 |  | FedAvg main baseline, small CNN, non-IID, data-size weighted, seed 3 | done | final test_acc=0.6685 |
 | 20261220_A_osfed_cnn_noniid_g4ec0_init01it200_s3__net0 | 2026-12-20 |  | OS-Fed better snapshot start: g4 ec0, init scale 0.1, 200 L-BFGS steps, 100 rounds | started |  |
 | 20261220_A_osfed_cnn_noniid_g4ec0_init01it200_s3__net0 | 2026-12-20 |  | OS-Fed better snapshot start: g4 ec0, init scale 0.1, 200 L-BFGS steps, 100 rounds | done | final test_acc=0.5215 |
+| 20261220_A_osfed_cnn_noniid_g4ec0_s2__net0 | 2026-12-20 |  | OS-Fed MAIN E1 (stable, no error comp): g4 ec0, 100 rounds, seed 2 | started |  |
+| 20261220_A_osfed_cnn_noniid_g4ec0_s2__net0 | 2026-12-20 |  | OS-Fed MAIN E1 (stable, no error comp): g4 ec0, 100 rounds, seed 2 | done | final test_acc=0.4339 |
+| 20261220_A_osfed_cnn_noniid_g4ec0_s3__net0 | 2026-12-20 |  | OS-Fed MAIN E1 (stable, no error comp): g4 ec0, 100 rounds, seed 3 | started |  |
+| 20261220_A_osfed_cnn_noniid_g4ec0_s3__net0 | 2026-12-20 |  | OS-Fed MAIN E1 (stable, no error comp): g4 ec0, 100 rounds, seed 3 | done | final test_acc=0.4275 |

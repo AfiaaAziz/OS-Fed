@@ -18,8 +18,8 @@ emulate slow networks and slow clients.
 | | OS-Fed, first settings | 27.5% | 0.129 MB |
 | | OS-Fed, our snapshot settings | 28.5% | 0.129 MB |
 
-Small CNN over seeds 1, 2 and 3 (mean and sample standard deviation): FedAvg 66.8 ± 0.5%, OS-Fed with our snapshot
-settings 52.1 ± 1.2%. `python -m scripts.seed_summary` prints these numbers.
+Small CNN over seeds 1, 2 and 3 (mean and sample standard deviation): FedAvg 66.8 ± 0.5%, OS-Fed with the first
+settings 43.3 ± 0.5%, OS-Fed with our snapshot settings 52.1 ± 1.2%. `python -m scripts.seed_summary` prints these numbers.
 
 Clients still download the full model in both methods, so total traffic falls by at most half per round.
 

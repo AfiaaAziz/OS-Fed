@@ -1,0 +1,123 @@
+run_id : 20261220_A_osfed_cnn_noniid_g4ec0_s3__net0
+device : cuda
+method : osfed
+purpose: OS-Fed MAIN E1 (stable, no error comp): g4 ec0, 100 rounds, seed 3
+client sizes: [3701, 5607, 1996, 4294, 5058, 5869, 2650, 3518, 6244, 11063]
+[round   1/100] lr=0.01000 train_loss=1.3628 test_acc=0.1764 test_loss=2.2628 up=0.129MB down=21.804MB round=15.7s total=0.3min
+[round   2/100] lr=0.01000 train_loss=1.2776 test_acc=0.2222 test_loss=2.1063 up=0.129MB down=21.804MB round=15.6s total=0.5min
+[round   3/100] lr=0.00999 train_loss=1.1771 test_acc=0.2502 test_loss=1.9689 up=0.129MB down=21.804MB round=15.5s total=0.8min
+[round   4/100] lr=0.00998 train_loss=1.1304 test_acc=0.2955 test_loss=1.9249 up=0.129MB down=21.804MB round=15.2s total=1.0min
+[round   5/100] lr=0.00996 train_loss=1.1027 test_acc=0.3119 test_loss=1.8940 up=0.129MB down=21.804MB round=15.2s total=1.3min
+[round   6/100] lr=0.00994 train_loss=1.0799 test_acc=0.3218 test_loss=1.8445 up=0.129MB down=21.804MB round=15.2s total=1.5min
+[round   7/100] lr=0.00991 train_loss=1.0684 test_acc=0.3257 test_loss=1.8496 up=0.129MB down=21.804MB round=15.3s total=1.8min
+[round   8/100] lr=0.00988 train_loss=1.0604 test_acc=0.3170 test_loss=1.8864 up=0.129MB down=21.804MB round=15.2s total=2.0min
+[round   9/100] lr=0.00984 train_loss=1.0538 test_acc=0.3489 test_loss=1.7844 up=0.129MB down=21.804MB round=15.2s total=2.3min
+[round  10/100] lr=0.00980 train_loss=1.0483 test_acc=0.3310 test_loss=1.8556 up=0.129MB down=21.804MB round=15.2s total=2.6min
+[round  11/100] lr=0.00976 train_loss=1.0446 test_acc=0.3417 test_loss=1.8027 up=0.129MB down=21.804MB round=15.3s total=2.8min
+[round  12/100] lr=0.00970 train_loss=1.0436 test_acc=0.3567 test_loss=1.7840 up=0.129MB down=21.804MB round=15.3s total=3.1min
+[round  13/100] lr=0.00965 train_loss=1.0420 test_acc=0.3277 test_loss=1.8529 up=0.129MB down=21.804MB round=15.2s total=3.3min
+[round  14/100] lr=0.00959 train_loss=1.0390 test_acc=0.3516 test_loss=1.7773 up=0.129MB down=21.804MB round=15.3s total=3.6min
+[round  15/100] lr=0.00952 train_loss=1.0378 test_acc=0.3548 test_loss=1.7939 up=0.129MB down=21.804MB round=15.3s total=3.8min
+[round  16/100] lr=0.00946 train_loss=1.0368 test_acc=0.3521 test_loss=1.7770 up=0.129MB down=21.804MB round=15.3s total=4.1min
+[round  17/100] lr=0.00938 train_loss=1.0352 test_acc=0.3462 test_loss=1.8018 up=0.129MB down=21.804MB round=15.3s total=4.3min
+[round  18/100] lr=0.00930 train_loss=1.0332 test_acc=0.3458 test_loss=1.7948 up=0.129MB down=21.804MB round=15.3s total=4.6min
+[round  19/100] lr=0.00922 train_loss=1.0337 test_acc=0.3587 test_loss=1.7741 up=0.129MB down=21.804MB round=15.3s total=4.8min
+[round  20/100] lr=0.00914 train_loss=1.0307 test_acc=0.3400 test_loss=1.8026 up=0.129MB down=21.804MB round=15.3s total=5.1min
+[round  21/100] lr=0.00905 train_loss=1.0325 test_acc=0.3516 test_loss=1.7813 up=0.129MB down=21.804MB round=15.3s total=5.4min
+[round  22/100] lr=0.00895 train_loss=1.0300 test_acc=0.3482 test_loss=1.7746 up=0.129MB down=21.804MB round=15.3s total=5.6min
+[round  23/100] lr=0.00885 train_loss=1.0286 test_acc=0.3539 test_loss=1.7772 up=0.129MB down=21.804MB round=15.3s total=5.9min
+[round  24/100] lr=0.00875 train_loss=1.0286 test_acc=0.3547 test_loss=1.7735 up=0.129MB down=21.804MB round=15.2s total=6.1min
+[round  25/100] lr=0.00864 train_loss=1.0284 test_acc=0.3494 test_loss=1.7845 up=0.129MB down=21.804MB round=15.3s total=6.4min
+[round  26/100] lr=0.00854 train_loss=1.0277 test_acc=0.3531 test_loss=1.7726 up=0.129MB down=21.804MB round=15.3s total=6.6min
+[round  27/100] lr=0.00842 train_loss=1.0267 test_acc=0.3660 test_loss=1.7497 up=0.129MB down=21.804MB round=15.2s total=6.9min
+[round  28/100] lr=0.00831 train_loss=1.0269 test_acc=0.3499 test_loss=1.7966 up=0.129MB down=21.804MB round=15.2s total=7.1min
+[round  29/100] lr=0.00819 train_loss=1.0248 test_acc=0.3669 test_loss=1.7373 up=0.129MB down=21.804MB round=15.3s total=7.4min
+[round  30/100] lr=0.00806 train_loss=1.0259 test_acc=0.3726 test_loss=1.7347 up=0.129MB down=21.804MB round=15.3s total=7.6min
+[round  31/100] lr=0.00794 train_loss=1.0250 test_acc=0.3537 test_loss=1.7642 up=0.129MB down=21.804MB round=15.3s total=7.9min
+[round  32/100] lr=0.00781 train_loss=1.0241 test_acc=0.3597 test_loss=1.7664 up=0.129MB down=21.804MB round=15.3s total=8.2min
+[round  33/100] lr=0.00768 train_loss=1.0243 test_acc=0.3593 test_loss=1.7512 up=0.129MB down=21.804MB round=15.2s total=8.4min
+[round  34/100] lr=0.00755 train_loss=1.0213 test_acc=0.3530 test_loss=1.7686 up=0.129MB down=21.804MB round=15.2s total=8.7min
+[round  35/100] lr=0.00741 train_loss=1.0216 test_acc=0.3552 test_loss=1.7693 up=0.129MB down=21.804MB round=15.3s total=8.9min
+[round  36/100] lr=0.00727 train_loss=1.0201 test_acc=0.3582 test_loss=1.7558 up=0.129MB down=21.804MB round=15.2s total=9.2min
+[round  37/100] lr=0.00713 train_loss=1.0227 test_acc=0.3598 test_loss=1.7611 up=0.129MB down=21.804MB round=15.2s total=9.4min
+[round  38/100] lr=0.00699 train_loss=1.0201 test_acc=0.3616 test_loss=1.7653 up=0.129MB down=21.804MB round=15.2s total=9.7min
+[round  39/100] lr=0.00684 train_loss=1.0193 test_acc=0.3534 test_loss=1.7783 up=0.129MB down=21.804MB round=15.2s total=9.9min
+[round  40/100] lr=0.00669 train_loss=1.0212 test_acc=0.3574 test_loss=1.7698 up=0.129MB down=21.804MB round=15.2s total=10.2min
+[round  41/100] lr=0.00655 train_loss=1.0209 test_acc=0.3560 test_loss=1.7544 up=0.129MB down=21.804MB round=15.3s total=10.4min
+[round  42/100] lr=0.00639 train_loss=1.0200 test_acc=0.3610 test_loss=1.7567 up=0.129MB down=21.804MB round=15.3s total=10.7min
+[round  43/100] lr=0.00624 train_loss=1.0189 test_acc=0.3579 test_loss=1.7620 up=0.129MB down=21.804MB round=15.3s total=10.9min
+[round  44/100] lr=0.00609 train_loss=1.0197 test_acc=0.3552 test_loss=1.7596 up=0.129MB down=21.804MB round=15.2s total=11.2min
+[round  45/100] lr=0.00594 train_loss=1.0187 test_acc=0.3474 test_loss=1.7900 up=0.129MB down=21.804MB round=15.2s total=11.5min
+[round  46/100] lr=0.00578 train_loss=1.0199 test_acc=0.3439 test_loss=1.7835 up=0.129MB down=21.804MB round=15.3s total=11.7min
+[round  47/100] lr=0.00563 train_loss=1.0186 test_acc=0.3649 test_loss=1.7383 up=0.129MB down=21.804MB round=15.2s total=12.0min
+[round  48/100] lr=0.00547 train_loss=1.0185 test_acc=0.3583 test_loss=1.7492 up=0.129MB down=21.804MB round=15.1s total=12.2min
+[round  49/100] lr=0.00531 train_loss=1.0187 test_acc=0.3621 test_loss=1.7404 up=0.129MB down=21.804MB round=15.2s total=12.5min
+[round  50/100] lr=0.00516 train_loss=1.0185 test_acc=0.3667 test_loss=1.7308 up=0.129MB down=21.804MB round=15.2s total=12.7min
+[round  51/100] lr=0.00500 train_loss=1.0176 test_acc=0.3645 test_loss=1.7462 up=0.129MB down=21.804MB round=15.2s total=13.0min
+[round  52/100] lr=0.00484 train_loss=1.0175 test_acc=0.3620 test_loss=1.7518 up=0.129MB down=21.804MB round=15.2s total=13.2min
+[round  53/100] lr=0.00469 train_loss=1.0175 test_acc=0.3636 test_loss=1.7439 up=0.129MB down=21.804MB round=15.2s total=13.5min
+[round  54/100] lr=0.00453 train_loss=1.0184 test_acc=0.3660 test_loss=1.7409 up=0.129MB down=21.804MB round=15.2s total=13.7min
+[round  55/100] lr=0.00437 train_loss=1.0199 test_acc=0.3622 test_loss=1.7475 up=0.129MB down=21.804MB round=15.3s total=14.0min
+[round  56/100] lr=0.00422 train_loss=1.0186 test_acc=0.3616 test_loss=1.7499 up=0.129MB down=21.804MB round=15.3s total=14.2min
+[round  57/100] lr=0.00406 train_loss=1.0187 test_acc=0.3652 test_loss=1.7325 up=0.129MB down=21.804MB round=15.3s total=14.5min
+[round  58/100] lr=0.00391 train_loss=1.0190 test_acc=0.3672 test_loss=1.7311 up=0.129MB down=21.804MB round=15.2s total=14.8min
+[round  59/100] lr=0.00376 train_loss=1.0194 test_acc=0.3622 test_loss=1.7429 up=0.129MB down=21.804MB round=15.3s total=15.0min
+[round  60/100] lr=0.00361 train_loss=1.0198 test_acc=0.3648 test_loss=1.7293 up=0.129MB down=21.804MB round=15.2s total=15.3min
+[round  61/100] lr=0.00345 train_loss=1.0206 test_acc=0.3649 test_loss=1.7370 up=0.129MB down=21.804MB round=15.2s total=15.5min
+[round  62/100] lr=0.00331 train_loss=1.0208 test_acc=0.3632 test_loss=1.7367 up=0.129MB down=21.804MB round=15.3s total=15.8min
+[round  63/100] lr=0.00316 train_loss=1.0211 test_acc=0.3710 test_loss=1.7219 up=0.129MB down=21.804MB round=15.2s total=16.0min
+[round  64/100] lr=0.00301 train_loss=1.0215 test_acc=0.3681 test_loss=1.7273 up=0.129MB down=21.804MB round=15.3s total=16.3min
+[round  65/100] lr=0.00287 train_loss=1.0231 test_acc=0.3687 test_loss=1.7325 up=0.129MB down=21.804MB round=15.3s total=16.5min
+[round  66/100] lr=0.00273 train_loss=1.0240 test_acc=0.3641 test_loss=1.7313 up=0.129MB down=21.804MB round=15.2s total=16.8min
+[round  67/100] lr=0.00259 train_loss=1.0242 test_acc=0.3767 test_loss=1.7173 up=0.129MB down=21.804MB round=15.2s total=17.0min
+[round  68/100] lr=0.00245 train_loss=1.0249 test_acc=0.3624 test_loss=1.7398 up=0.129MB down=21.804MB round=15.3s total=17.3min
+[round  69/100] lr=0.00232 train_loss=1.0260 test_acc=0.3697 test_loss=1.7264 up=0.129MB down=21.804MB round=15.3s total=17.6min
+[round  70/100] lr=0.00219 train_loss=1.0272 test_acc=0.3677 test_loss=1.7270 up=0.129MB down=21.804MB round=15.3s total=17.8min
+[round  71/100] lr=0.00206 train_loss=1.0286 test_acc=0.3697 test_loss=1.7229 up=0.129MB down=21.804MB round=15.3s total=18.1min
+[round  72/100] lr=0.00194 train_loss=1.0297 test_acc=0.3740 test_loss=1.7149 up=0.129MB down=21.804MB round=15.2s total=18.3min
+[round  73/100] lr=0.00181 train_loss=1.0310 test_acc=0.3744 test_loss=1.7106 up=0.129MB down=21.804MB round=15.2s total=18.6min
+[round  74/100] lr=0.00169 train_loss=1.0325 test_acc=0.3663 test_loss=1.7223 up=0.129MB down=21.804MB round=15.2s total=18.8min
+[round  75/100] lr=0.00158 train_loss=1.0341 test_acc=0.3702 test_loss=1.7213 up=0.129MB down=21.804MB round=15.3s total=19.1min
+[round  76/100] lr=0.00146 train_loss=1.0356 test_acc=0.3749 test_loss=1.7138 up=0.129MB down=21.804MB round=15.4s total=19.3min
+[round  77/100] lr=0.00136 train_loss=1.0370 test_acc=0.3802 test_loss=1.6982 up=0.129MB down=21.804MB round=15.4s total=19.6min
+[round  78/100] lr=0.00125 train_loss=1.0396 test_acc=0.3814 test_loss=1.7002 up=0.129MB down=21.804MB round=15.3s total=19.8min
+[round  79/100] lr=0.00115 train_loss=1.0413 test_acc=0.3804 test_loss=1.6996 up=0.129MB down=21.804MB round=15.3s total=20.1min
+[round  80/100] lr=0.00105 train_loss=1.0436 test_acc=0.3815 test_loss=1.6965 up=0.129MB down=21.804MB round=15.3s total=20.4min
+[round  81/100] lr=0.00095 train_loss=1.0459 test_acc=0.3828 test_loss=1.6978 up=0.129MB down=21.804MB round=15.3s total=20.6min
+[round  82/100] lr=0.00086 train_loss=1.0488 test_acc=0.3842 test_loss=1.6919 up=0.129MB down=21.804MB round=15.4s total=20.9min
+[round  83/100] lr=0.00078 train_loss=1.0514 test_acc=0.3851 test_loss=1.6927 up=0.129MB down=21.804MB round=15.4s total=21.1min
+[round  84/100] lr=0.00070 train_loss=1.0549 test_acc=0.3878 test_loss=1.6887 up=0.129MB down=21.804MB round=15.4s total=21.4min
+[round  85/100] lr=0.00062 train_loss=1.0583 test_acc=0.3882 test_loss=1.6841 up=0.129MB down=21.804MB round=15.4s total=21.6min
+[round  86/100] lr=0.00054 train_loss=1.0626 test_acc=0.3894 test_loss=1.6782 up=0.129MB down=21.804MB round=15.4s total=21.9min
+[round  87/100] lr=0.00048 train_loss=1.0675 test_acc=0.3896 test_loss=1.6789 up=0.129MB down=21.804MB round=15.3s total=22.2min
+[round  88/100] lr=0.00041 train_loss=1.0729 test_acc=0.3929 test_loss=1.6780 up=0.129MB down=21.804MB round=15.3s total=22.4min
+[round  89/100] lr=0.00035 train_loss=1.0795 test_acc=0.3969 test_loss=1.6701 up=0.129MB down=21.804MB round=15.2s total=22.7min
+[round  90/100] lr=0.00030 train_loss=1.0873 test_acc=0.3973 test_loss=1.6670 up=0.129MB down=21.804MB round=15.3s total=22.9min
+[round  91/100] lr=0.00024 train_loss=1.0966 test_acc=0.4017 test_loss=1.6646 up=0.129MB down=21.804MB round=15.3s total=23.2min
+[round  92/100] lr=0.00020 train_loss=1.1080 test_acc=0.4045 test_loss=1.6614 up=0.129MB down=21.804MB round=15.3s total=23.4min
+[round  93/100] lr=0.00016 train_loss=1.1226 test_acc=0.4075 test_loss=1.6580 up=0.129MB down=21.804MB round=15.4s total=23.7min
+[round  94/100] lr=0.00012 train_loss=1.1419 test_acc=0.4107 test_loss=1.6549 up=0.129MB down=21.804MB round=15.3s total=23.9min
+[round  95/100] lr=0.00009 train_loss=1.1681 test_acc=0.4154 test_loss=1.6515 up=0.129MB down=21.804MB round=15.3s total=24.2min
+[round  96/100] lr=0.00006 train_loss=1.2046 test_acc=0.4171 test_loss=1.6493 up=0.129MB down=21.804MB round=15.4s total=24.4min
+[round  97/100] lr=0.00004 train_loss=1.2580 test_acc=0.4198 test_loss=1.6470 up=0.129MB down=21.804MB round=15.2s total=24.7min
+[round  98/100] lr=0.00002 train_loss=1.3387 test_acc=0.4245 test_loss=1.6453 up=0.129MB down=21.804MB round=15.3s total=25.0min
+  client 2: snapshot rejected (match loss >= 1), no update sent
+  client 7: snapshot rejected (match loss >= 1), no update sent
+[round  99/100] lr=0.00001 train_loss=1.4539 test_acc=0.4275 test_loss=1.6440 up=0.129MB down=21.804MB round=15.3s total=25.2min
+  client 0: snapshot rejected (match loss >= 1), no update sent
+  client 1: snapshot rejected (match loss >= 1), no update sent
+  client 2: snapshot rejected (match loss >= 1), no update sent
+  client 3: snapshot rejected (match loss >= 1), no update sent
+  client 4: snapshot rejected (match loss >= 1), no update sent
+  client 5: snapshot rejected (match loss >= 1), no update sent
+  client 6: snapshot rejected (match loss >= 1), no update sent
+  client 7: snapshot rejected (match loss >= 1), no update sent
+  client 8: snapshot rejected (match loss >= 1), no update sent
+  client 9: snapshot rejected (match loss >= 1), no update sent
+[round 100/100] lr=0.00000 train_loss=1.5799 test_acc=0.4275 test_loss=1.6440 up=0.129MB down=21.804MB round=15.3s total=25.5min
+
+=== checks ===
+OS-Fed snapshot upload bytes in first logged round: 129,280 total
+accuracy: round 1 = 0.1764 -> round 100 = 0.4275
+logs       : /kaggle/working/OS-Fed/logs/20261220_A_osfed_cnn_noniid_g4ec0_s3__net0
+checkpoints: /kaggle/working/OS-Fed/checkpoints/20261220_A_osfed_cnn_noniid_g4ec0_s3__net0
