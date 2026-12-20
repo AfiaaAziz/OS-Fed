@@ -31,3 +31,11 @@
 | 20261219_A_osfed_cnn_noniid_g4ec0_init01it200_s1__net0 | 2026-12-19 |  | OS-Fed better snapshot start: g4 ec0, init scale 0.1, 200 L-BFGS steps, 100 rounds | done | final test_acc=0.5084 |
 | 20261219_B_osfed_resnet18_noniid_g4ec0_init01it200_s1__net0 | 2026-12-19 |  | Tier B osfed ResNet-18 (groupnorm), 30 rounds x 2 local epochs, init scale 0.1, 200 L-BFGS steps | started |  |
 | 20261219_B_osfed_resnet18_noniid_g4ec0_init01it200_s1__net0 | 2026-12-19 |  | Tier B osfed ResNet-18 (groupnorm), 30 rounds x 2 local epochs, init scale 0.1, 200 L-BFGS steps | done | final test_acc=0.2854 |
+| 20261220_A_fedavg_cnn_noniid_wavg_s2__net0 | 2026-12-20 |  | FedAvg main baseline, small CNN, non-IID, data-size weighted, seed 2 | started |  |
+| 20261220_A_fedavg_cnn_noniid_wavg_s2__net0 | 2026-12-20 |  | FedAvg main baseline, small CNN, non-IID, data-size weighted, seed 2 | done | final test_acc=0.6726 |
+| 20261220_A_osfed_cnn_noniid_g4ec0_init01it200_s2__net0 | 2026-12-20 |  | OS-Fed better snapshot start: g4 ec0, init scale 0.1, 200 L-BFGS steps, 100 rounds | started |  |
+| 20261220_A_osfed_cnn_noniid_g4ec0_init01it200_s2__net0 | 2026-12-20 |  | OS-Fed better snapshot start: g4 ec0, init scale 0.1, 200 L-BFGS steps, 100 rounds | done | final test_acc=0.5332 |
+| 20261220_A_fedavg_cnn_noniid_wavg_s3__net0 | 2026-12-20 |  | FedAvg main baseline, small CNN, non-IID, data-size weighted, seed 3 | started |  |
+| 20261220_A_fedavg_cnn_noniid_wavg_s3__net0 | 2026-12-20 |  | FedAvg main baseline, small CNN, non-IID, data-size weighted, seed 3 | done | final test_acc=0.6685 |
+| 20261220_A_osfed_cnn_noniid_g4ec0_init01it200_s3__net0 | 2026-12-20 |  | OS-Fed better snapshot start: g4 ec0, init scale 0.1, 200 L-BFGS steps, 100 rounds | started |  |
+| 20261220_A_osfed_cnn_noniid_g4ec0_init01it200_s3__net0 | 2026-12-20 |  | OS-Fed better snapshot start: g4 ec0, init scale 0.1, 200 L-BFGS steps, 100 rounds | done | final test_acc=0.5215 |
