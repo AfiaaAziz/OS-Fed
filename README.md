@@ -76,6 +76,8 @@ python -m src.run_single --config configs/A_osfed_cnn_noniid_g4ec0_init01it200_s
 
 On a Tesla T4 these took about 17 and 40 minutes. The ResNet-18 configurations start with `B_`. To run on Kaggle, open
 `scripts/kaggle_tierb.ipynb`, choose a T4 GPU and turn the internet on.
+`scripts/kaggle_ec_three_seeds.ipynb` is the last Kaggle run with its output: OS-Fed with our snapshot settings and error
+compensation, seeds 1, 2 and 3. To run other configs, change the config path in cell 7c.
 
 A run refuses to overwrite logs made with the same name on the same day. With `run_single`, add for example
 `--condition try2` to give it another name. With `run_process`, the condition must be a network setting such as `bw10-d50`.
