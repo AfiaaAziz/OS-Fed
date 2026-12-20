@@ -19,7 +19,8 @@ emulate slow networks and slow clients.
 | | OS-Fed, our snapshot settings | 28.5% | 0.129 MB |
 
 Small CNN over seeds 1, 2 and 3 (mean and sample standard deviation): FedAvg 66.8 ± 0.5%, OS-Fed with the first
-settings 43.3 ± 0.5%, OS-Fed with our snapshot settings 52.1 ± 1.2%. `python -m scripts.seed_summary` prints these numbers.
+settings 43.3 ± 0.5%, OS-Fed with our snapshot settings 52.1 ± 1.2%. With error
+compensation added to our settings the result falls to 41.0 ± 5.7% and training becomes unstable. `python -m scripts.seed_summary` prints these numbers.
 
 Clients still download the full model in both methods, so total traffic falls by at most half per round.
 
@@ -105,5 +106,6 @@ The files are saved in `results/`.
 
 - Networks and slow clients are emulated on one computer. No real internet connection was tested.
 - ResNet-18 uses 30 rounds with 2 local epochs. The paper uses 100 rounds with 5.
-- Our main OS-Fed runs do not use the paper's error compensation, because it was unstable in our setup.
+- Our main OS-Fed runs do not use the paper's error compensation, because it was unstable in our setup,
+  also with our snapshot settings (three seeds).
 - The paper does not state several snapshot settings. Our choices are listed in `notes/decisions.md`.

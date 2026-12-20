@@ -22,6 +22,9 @@ RUNS = {
     "osfed_tuned": ["20261219_A_osfed_cnn_noniid_g4ec0_init01it200_s1__net0",
                     "20261220_A_osfed_cnn_noniid_g4ec0_init01it200_s2__net0",
                     "20261220_A_osfed_cnn_noniid_g4ec0_init01it200_s3__net0"],
+    "osfed_tuned_ec": ["20261220_A_osfed_cnn_noniid_g4ec1_init01it200_s1__net0",
+                       "20261220_A_osfed_cnn_noniid_g4ec1_init01it200_s2__net0",
+                       "20261220_A_osfed_cnn_noniid_g4ec1_init01it200_s3__net0"],
 }
 CONDITIONS = ["net0", "bw100", "bw10", "bw1", "bw100-up10", "bw100-up5", "bw100-up1", "bw100-up0.5", "bw100-up0.1"]
 TARGETS = [0.40, 0.45, 0.483]
@@ -35,6 +38,10 @@ def main() -> None:
             r = pd.read_csv(path / "rounds.csv")
             traffic = (r["upload_bytes_total"] + r["download_bytes_total"]).cumsum() / 1e6
             row = {"method": method, "seed": seed, "rounds": len(r), "final_acc_pct": 100 * r["test_acc"].iloc[-1]}
+            # best_acc_pct is picked with the test set: it shows instability and is not a result to compare
+            row["best_acc_pct"] = 100 * r["test_acc"].max()
+            row["best_round"] = int(r["round"][r["test_acc"].idxmax()])
+            row["mean_change_last50_pts"] = round(100 * r["test_acc"].diff().abs().tail(50).mean(), 2)
             for t in TARGETS:
                 hit = r.index[r["test_acc"] >= t]
                 row[f"round_to_{100 * t:g}"] = int(r["round"][hit[0]]) if len(hit) else None
