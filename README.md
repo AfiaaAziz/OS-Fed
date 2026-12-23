@@ -104,7 +104,7 @@ To emulate such a link with real processes, use a condition such as `bw100-up1` 
 
 The files are saved in `results/`.
 
-## What to keep in mind
+## Important
 
 - Networks and slow clients are emulated on one computer. No real internet connection was tested.
 - ResNet-18 uses 30 rounds with 2 local epochs. The paper uses 100 rounds with 5.
