@@ -1,0 +1,433 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\graphicspath{{figures/}}
+% Everything still missing is printed in red. Search for \todo before submitting.
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+
+\title{One Snapshot or a Full Model? A Reduced Reproduction of OS-Fed with Emulated Networks and Slow Clients}
+
+\author{
+\IEEEauthorblockN{Aziz Ur Rehman}
+\IEEEauthorblockA{\textit{Student of BSCS} \\
+\textit{Air University}\\
+Islamabad, Pakistan \\
+aziz.ur.rehman.gill@gmail.com}
+\and
+\IEEEauthorblockN{Zumer Dhillun}
+\IEEEauthorblockA{\textit{Student of BSCS} \\
+\textit{Air University}\\
+Islamabad, Pakistan \\
+zumerdhillun@gmail.com}
+\and
+\IEEEauthorblockN{Afia Aziz}
+\IEEEauthorblockA{\textit{Student of BSCS} \\
+\textit{Air University}\\
+Islamabad, Pakistan \\
+afiaaziz641@gmail.com}
+\and
+\IEEEauthorblockN{Muhammad Bilal}
+\IEEEauthorblockA{\textit{Lecturer} \\
+\textit{Air University}\\
+Islamabad, Pakistan \\
+muhammad.bilal@students.au.edu.pk}
+}
+
+\maketitle
+
+\begin{abstract}
+In federated learning with FedAvg, every client uploads a full model to the server in every round, which is slow on limited links. OS-Fed, published at CVPR 2026, replaces this upload with one small learned image and its labels, called a snapshot. We implement FedAvg and a reduced OS-Fed for CIFAR-10 on ten clients that run as separate processes, and emulate limited bandwidth, delay and slow clients. The snapshot cuts the upload of a round from 21.8~MB to 0.129~MB for a small CNN and from 447~MB to 0.129~MB for ResNet-18. Accuracy falls as well: with one seed, FedAvg reaches 66.3\% and 66.8\%, while our first OS-Fed version reaches 43.7\% and 27.5\%. Weaker starting noise and more optimizer steps, settings the original paper does not report, raise the CNN result over three seeds from $\mathbf{43.3\pm0.5}$\% to $\mathbf{52.1\pm1.2}$\% with the same upload (FedAvg: $\mathbf{66.8\pm0.5}$\%), but change ResNet-18 little (28.5\%). Error compensation made training unstable with both settings. One OS-Fed round is faster than one FedAvg round only below about 11~Mbps for the CNN and 34~Mbps for ResNet-18. Since clients still download the full model and OS-Fed needs more rounds, FedAvg reaches accuracies near the best OS-Fed result sooner whenever both directions have the same bandwidth. OS-Fed gains when only the upload is slow: with 100~Mbps download and 1~Mbps upload, the calculated time to 40\% accuracy on the CNN is 34 to 40~s instead of 59 to 66~s over the three seeds.
+\end{abstract}
+
+\begin{IEEEkeywords}
+federated learning, communication efficiency, gradient matching, distributed computing, stragglers, network emulation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Federated learning trains one model on data that stays on many clients~\cite{mcmahan2017}. A central server sends the current model to the clients, each client trains it on local data, and the server combines the results. The cost of moving models between server and clients is a main limit of this approach~\cite{kairouz2021}. A ResNet-18 has about 11.2 million parameters, or 44.7~MB in 32-bit numbers. With ten clients, FedAvg therefore uploads 447~MB in each round.
+
+Most methods reduce this cost by compressing the update, for example by sending only its largest values~\cite{lin2018} or by using fewer bits per value~\cite{alistarh2017}. OS-Fed~\cite{qian2026} takes another path. Each client learns a tiny synthetic image whose gradient resembles the client's update, and uploads only that image and its labels. The message size then depends on the image and not on the model.
+
+The original paper evaluates accuracy and upload size. In its main text we found no experiment with limited bandwidth, added delay or slow clients. For a parallel and distributed system these factors decide how long training really takes. This paper asks three questions:
+\begin{enumerate}
+\item How do accuracy and traffic of OS-Fed compare with FedAvg in a small, controlled setup?
+\item How do bandwidth, delay and slow clients change the time of both methods?
+\item How much does the result depend on snapshot settings that the original paper does not report?
+\end{enumerate}
+
+Our contributions are:
+\begin{itemize}
+\item an independent implementation of FedAvg and a reduced OS-Fed, with one operating-system process per client and byte counts in both directions;
+\item a time model for limited bandwidth, delay and slow clients, checked against emulated runs;
+\item safeguards and settings for the snapshot optimization that let ResNet-18 learn and raise the CNN accuracy by 8.8 percentage points (mean of three seeds) at the same upload size;
+\item negative results: a large accuracy gap to FedAvg, error compensation that is unstable even with the tuned settings, and more total traffic than FedAvg at equal accuracy;
+\item the conditions under which OS-Fed does save time, namely slow uploads combined with moderate accuracy targets.
+\end{itemize}
+
+This is a reduced, student-scale adaptation and not an exact reproduction. We found no public code for OS-Fed.
+
+\section{Related Work}
+\textbf{Federated averaging.} FedAvg~\cite{mcmahan2017} lets clients run several local epochs before they communicate, which lowers the number of rounds. Data that differ between clients reduce its accuracy~\cite{zhao2018}. A Dirichlet distribution is a common way to create such splits for experiments~\cite{hsu2019}.
+
+\textbf{Update compression.} Deep Gradient Compression sends only large gradient values~\cite{lin2018}, and QSGD sends quantized ones~\cite{alistarh2017}. Such methods often keep the part that was not sent and add it to the next message. This error feedback can restore convergence~\cite{karimireddy2019}.
+
+\textbf{Gradient matching.} Dataset condensation learns a few synthetic images whose gradients match those of real data~\cite{zhao2021}. Deep Leakage from Gradients uses a similar idea to recover private images from gradients~\cite{zhu2019}. OS-Fed applies gradient matching to compress the update of a client.
+
+\section{Method}
+\subsection{FedAvg}
+In round $t$ the server sends the weights $\mathbf{w}_t$ to $C$ clients. Client $i$ holds $n_i$ samples, trains for $K$ local epochs with stochastic gradient descent, and returns its weights $\mathbf{w}_{t,i}$. The server computes
+\begin{equation}
+\mathbf{w}_{t+1}=\sum_{i=1}^{C}\frac{n_i}{\sum_j n_j}\,\mathbf{w}_{t,i}.
+\end{equation}
+
+\subsection{OS-Fed}
+We follow the equations of the original paper~\cite{qian2026}. After local training, client $i$ computes its update $\Delta\mathbf{w}_{t,i}=\mathbf{w}_t-\mathbf{w}_{t,i}$. With error compensation (EC), it adds the error left from earlier rounds:
+\begin{equation}
+\Delta\mathbf{g}_{t,i}=\Delta\mathbf{w}_{t,i}+\mathbf{e}_{t-1,i}.
+\end{equation}
+Without EC, $\mathbf{e}=\mathbf{0}$. The snapshot $\mathbf{S}_i$ is one $3\times32\times32$ image and 16 label vectors. A fixed function $\mathcal{F}$ cuts the image into a $4\times4$ grid and enlarges each $8\times8$ cell to $32\times32$ with bilinear interpolation, which gives 16 synthetic samples. The client minimizes the normalized distance between the gradient of these samples and its update:
+\begin{equation}
+\mathcal{L}_{\text{match}}=\frac{\lVert\nabla\mathcal{L}(\mathcal{F}(\mathbf{S}_i),\mathbf{w}_t)-\Delta\mathbf{g}_{t,i}\rVert_2^2}{\lVert\Delta\mathbf{g}_{t,i}\rVert_2^2+\varepsilon}.
+\label{eq:match}
+\end{equation}
+The image and the labels are optimized with L-BFGS~\cite{liu1989}. The server evaluates all snapshots in one batch and takes a single step,
+\begin{equation}
+\mathbf{w}_{t+1}=\mathbf{w}_t-\nabla\mathcal{L}_{\text{mean}}\big([\mathbf{S}_{i}]_{i=1}^{C},\mathbf{w}_t\big).
+\label{eq:server}
+\end{equation}
+The new error is $\mathbf{e}_{t,i}=\Delta\mathbf{g}_{t,i}-\nabla\mathcal{L}(\mathcal{F}(\mathbf{S}_i),\mathbf{w}_t)$.
+
+A value of $\mathcal{L}_{\text{match}}=0$ is a perfect match, and 1 is no better than sending nothing. We call $1-\mathcal{L}_{\text{match}}$ the \emph{captured share} of the update.
+
+\subsection{Proposed Changes to the Snapshot Optimization}
+\label{sec:changes}
+The paper and its supplement name L-BFGS as the optimizer but do not report the number of steps, the step size or the starting point. In our first ResNet-18 run, 96 of 300 client updates had a matching loss of 1 or more, and accuracy stayed at 10\%, which is random guessing. With the safeguards below and otherwise unchanged settings, ResNet-18 reached 27.5\%. We made these changes:
+\begin{itemize}
+\item \textbf{Safeguards.} L-BFGS uses a strong-Wolfe line search, and the client sends the best snapshot seen instead of the last one. If its matching loss is still 1 or more, the client sends a snapshot of the same size with zero gradient. All OS-Fed results below include these safeguards.
+\item \textbf{Tuned start.} The image starts from Gaussian noise with standard deviation 0.1 instead of 1.0, and L-BFGS may take 200 steps instead of 50.
+\end{itemize}
+We also tested smaller server steps than in~\eqref{eq:server} with ResNet-18 for five rounds. The training loss fell by 0.086 with step 1.0, by 0.014 with 0.25 and by 0.002 with 0.1, so we kept the step of 1.0 from the original paper. We chose the tuned start by matching loss and never by test accuracy. We call the version with noise 1.0 and 50 steps \emph{initial}, and the other one \emph{tuned}. Both run without EC unless we write ``+ EC''.
+
+\section{Implementation}
+\subsection{Processes and Messages}
+The system is written in Python with PyTorch~\cite{paszke2019}. One server process and ten client processes exchange messages in synchronous rounds. The server sends the model, waits for all clients, updates the model and measures test accuracy. It also detects clients that stop working. A second, single-process runner executes the same training code on one GPU and is used for the long accuracy runs. In a three-round OS-Fed test the two runners transferred the same number of bytes, and their accuracies differed by at most 0.3 percentage points.
+
+We count the bytes of the tensors in every message, separately for upload and download.
+
+\subsection{Emulated Networks and Slow Clients}
+Each client has its own link. A message of $B$ bytes over a link with $b$~Mbps and delay $d$ takes
+\begin{equation}
+T(B)=\frac{8B}{10^6\,b}+d .
+\end{equation}
+The emulator pauses the client for this time. A slow client with factor $s$ also pauses for $(s-1)$ times its measured computing time. Since no message is lost, these conditions change time but not accuracy.
+
+\subsection{Time Model}
+Training again for every network condition would be costly. We train once, record the computing time $c_{t,i}$ of each client, and calculate the round time
+\begin{equation}
+R_t=\max_i\big(T(B^{\text{down}})+s_i\,c_{t,i}+T(B^{\text{up}})\big).
+\label{eq:round}
+\end{equation}
+The server waits for the slowest client. The straggler wait is the difference between the slowest and the fastest client. The time the server needs for aggregation and evaluation is not included.
+
+\section{Experimental Setup}
+Table~\ref{tab:setup} compares our setup with the CIFAR-10 setup of the original paper. The training images are split with a Dirichlet distribution ($\alpha=0.5$), which gives clients between 1,996 and 11,063 images. Both methods use the same split, model, number of rounds and learning rate. The small CNN has two convolutional and two fully connected layers and 545,098 parameters. ResNet-18~\cite{he2016} uses a $3\times3$ first layer for small images. We use group normalization~\cite{wu2018}, because the running statistics of batch normalization cannot be recovered from a gradient. Local training uses plain SGD without momentum, weight decay or data augmentation. FedAvg weights clients by their number of samples, while OS-Fed weights all snapshots equally, as in~\eqref{eq:server}. The code, configurations and logs are available at \url{https://github.com/AfiaaAziz/OS-Fed}.
+
+\begin{table}[t]
+\caption{Setup of the Original Paper (CIFAR-10) and of This Work}
+\label{tab:setup}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & OS-Fed paper~\cite{qian2026} & This work \\
+\midrule
+Model & ResNet-18 & Small CNN; ResNet-18 \\
+Clients & 10 & 10 \\
+Data split & Dirichlet, 0.5 & Dirichlet, 0.5 \\
+Rounds $\times$ local epochs & $100\times5$ & $100\times5$; $30\times2$ \\
+Learning rate & 0.01, cosine & 0.01, cosine \\
+Snapshot grid & $4\times4$, $2\times2$ & $4\times4$ \\
+Error compensation & Yes & Off; tested on the CNN \\
+Batch size & Not reported & 64 \\
+Normalization & Not reported & None; group \\
+L-BFGS steps & Not reported & 50; 200 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The accuracy runs used one Tesla T4 GPU on Kaggle. The process and network tests used an Ubuntu virtual machine with four CPU cores and 500 samples per client for three rounds. Unless stated otherwise, results come from one training seed.
+
+\section{Results}
+\subsection{Accuracy and Traffic}
+Table~\ref{tab:main} and Fig.~\ref{fig:acc} show the main result. The upload of a round falls by a factor of 169 for the CNN and 3,457 for ResNet-18. Our upload sizes agree with the 447.2~MB and 0.12~MB reported in~\cite{qian2026}.
+
+\begin{table}[t]
+\caption{Final Accuracy and Traffic per Round, All Clients, Seed~1}
+\label{tab:main}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Model & Method & Acc. (\%) & Up (MB) & Down (MB) \\
+\midrule
+Small CNN & FedAvg & 66.3 & 21.804 & 21.804 \\
+ & OS-Fed, initial & 43.7 & 0.129 & 21.804 \\
+ & OS-Fed, initial + EC & 31.4 & 0.129 & 21.804 \\
+ & OS-Fed, tuned & 50.8 & 0.129 & 21.804 \\
+ & OS-Fed, tuned + EC & 45.3 & 0.129 & 21.804 \\
+\midrule
+ResNet-18 & FedAvg & 66.8 & 446.958 & 446.958 \\
+ & OS-Fed, initial & 27.5 & 0.129 & 446.958 \\
+ & OS-Fed, tuned & 28.5 & 0.129 & 446.958 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{acc_round_cnn.pdf}\\[2pt]
+\includegraphics[width=\columnwidth]{acc_round_resnet.pdf}
+\caption{Test accuracy per round for the small CNN (top) and ResNet-18 (bottom).}
+\label{fig:acc}
+\end{figure}
+
+OS-Fed stays behind FedAvg by 15.5 percentage points on the CNN and 38.3 on ResNet-18, even with the tuned start. The original paper reports 47.6\% for FedAvg and 44.9\% for OS-Fed, a gap of 2.7 points. Our FedAvg accuracy is also far above the reported one, so the two setups differ in ways we could not identify from the paper. Absolute accuracies should therefore not be compared across the two papers.
+
+Table~\ref{tab:seeds} repeats the CNN runs with three training seeds, except for the initial OS-Fed with EC. FedAvg reaches $66.8\pm0.5$\%, the initial OS-Fed $43.3\pm0.5$\% and the tuned OS-Fed $52.1\pm1.2$\% (mean and sample standard deviation). The tuned version stays 14.7 points behind FedAvg. The data split is the same in all runs. The number of rounds that the tuned OS-Fed needs for 48.3\% varies from 30 to 88, because its accuracy rises slowly near this value. Seed~1, which the other tables use, is the least favorable of the three for the tuned OS-Fed.
+
+\begin{table}[t]
+\caption{Small CNN with Three Training Seeds (--: Not Reached)}
+\label{tab:seeds}
+\centering
+\footnotesize
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{Rounds to} \\
+\cmidrule(l){4-5}
+Method & Seed & Final acc. (\%) & 40\% & 48.3\% \\
+\midrule
+FedAvg & 1 & 66.3 & 3 & 4 \\
+ & 2 & 67.3 & 3 & 4 \\
+ & 3 & 66.9 & 3 & 4 \\
+\midrule
+OS-Fed, initial & 1 & 43.7 & 86 & -- \\
+ & 2 & 43.4 & 88 & -- \\
+ & 3 & 42.8 & 91 & -- \\
+\midrule
+OS-Fed, tuned & 1 & 50.8 & 9 & 88 \\
+ & 2 & 53.3 & 8 & 30 \\
+ & 3 & 52.2 & 9 & 54 \\
+\midrule
+OS-Fed, tuned + EC & 1 & 45.3 & 14 & 28 \\
+ & 2 & 43.2 & 12 & 34 \\
+ & 3 & 34.5 & 11 & 24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Effect of the Snapshot Settings}
+Table~\ref{tab:snap} shows the test we used to choose the tuned start. Weaker noise and more steps both help, and their combination captures 45.5\% of the update instead of 26.4\%. In an earlier test with one client and 50 steps, the $4\times4$ grid captured 59\% of the update and a single image without a grid 32\%, so we use the grid in all runs. In full training the tuned start raised the CNN accuracy with every seed, by 7.2, 9.9 and 9.4 points. It reached 40\% accuracy after 8 or 9 rounds instead of 86 to 91. The price is computing time: the mean snapshot optimization grew from 0.55~s to 1.39~s per client and round with seed~1. With seeds 2 and 3 it was 2.41~s and 1.82~s.
+
+\begin{table}[t]
+\caption{Captured Share of the Update (Small CNN, Mean of 4 Clients $\times$ 2 Noise Seeds)}
+\label{tab:snap}
+\centering
+\footnotesize
+\begin{tabular}{@{}ccr@{}}
+\toprule
+Noise std. & L-BFGS steps & Captured share (\%) \\
+\midrule
+1.0 & 50 & 26.4 \\
+1.0 & 200 & 33.8 \\
+0.1 & 50 & 40.0 \\
+0.1 & 200 & 45.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:captured} shows the captured share during training. From round 5 to 50 the tuned start captures 26.9\% on average and the initial version 16.6\%. In the second half the initial version captures slightly more (49.6\% against 45.7\%), but by then the learning rate is falling towards zero and the updates are small. ResNet-18 did not benefit: its mean captured share was 25.1\% with the tuned start and 25.9\% without it, and a gain of one accuracy point from a single seed is not evidence of an improvement.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{captured_cnn.pdf}
+\caption{Mean captured share of the client updates per round, small CNN.}
+\label{fig:captured}
+\end{figure}
+
+\subsection{Error Compensation}
+The original paper reports a gain from EC. In our setup EC was unstable. With the initial settings and without the safeguards, the loss became undefined after about 60 rounds. With the safeguards the run finished, but accuracy jumped between rounds and ended at 31.4\%, against 43.7\% without EC.
+
+The tuned start did not remove the problem. With EC it ended at $41.0\pm5.7$\% over three seeds, against $52.1\pm1.2$\% without EC, and it was worse with every seed. EC helped for a while: with two of the three seeds the run passed 48.3\% earlier (after 28, 34 and 24 rounds instead of 88, 30 and 54), and all three runs peaked at 51.1\% to 53.9\% near round 40. They did not hold this level. In the last 50 rounds, accuracy changed by about 8 points from one round to the next, against 0.4 points without EC. The final value therefore depends strongly on the round in which training stops.
+
+With EC, the captured share fell below 1\% in the last ten rounds with both settings. A likely reason is that the snapshot misses most of each update. The stored error then grows, and the next target is even harder to match.
+
+\subsection{Network Conditions}
+Table~\ref{tab:net} and Fig.~\ref{fig:time} give the calculated round times for FedAvg and the tuned OS-Fed. OS-Fed spends extra time on the snapshot but saves nearly the whole upload. From~\eqref{eq:round}, OS-Fed has the shorter round when the bandwidth is below
+\begin{equation}
+b^{*}=\frac{8\,(B^{\text{up}}_{\text{FedAvg}}-B^{\text{up}}_{\text{OS-Fed}})}{10^{6}\,\Delta c},
+\end{equation}
+where $\Delta c$ is the extra computing time of the slowest client. With the mean round times without a bandwidth limit, $b^{*}$ is about 11~Mbps for the CNN and 34~Mbps for ResNet-18. With seeds 2 and 3, whose snapshots took longer to compute, the CNN value falls to about 7 and 9~Mbps. At 1~Mbps an OS-Fed round needs 58\% and 53\% of the time of a FedAvg round. It cannot fall much below 50\%, because the download stays the same.
+
+\begin{table}[t]
+\caption{Calculated Mean Round Time and Time to a Target Accuracy (48.3\% for the CNN, 27.1\% for ResNet-18)}
+\label{tab:net}
+\centering
+\footnotesize
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Round time (s)} & \multicolumn{2}{c}{Time to target (s)} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Model & Bandwidth & FedAvg & OS-Fed & FedAvg & OS-Fed \\
+\midrule
+CNN & No limit & 2.2 & 3.8 & 8 & 339 \\
+ & 100 Mbps & 2.6 & 4.0 & 10 & 354 \\
+ & 10 Mbps & 5.7 & 5.6 & 22 & 493 \\
+ & 1 Mbps & 37.1 & 21.4 & 148 & 1,883 \\
+\midrule
+ResNet-18 & No limit & 19.3 & 29.9 & 38 & 832 \\
+ & 100 Mbps & 26.5 & 33.5 & 53 & 933 \\
+ & 10 Mbps & 90.8 & 65.7 & 181 & 1,834 \\
+ & 1 Mbps & 734.4 & 387.6 & 1,469 & 10,847 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{round_time.pdf}
+\caption{Calculated mean round time under a bandwidth limit, tuned OS-Fed.}
+\label{fig:time}
+\end{figure}
+
+A faster round does not mean faster training. The CNN needs 4 rounds with FedAvg and 88 with OS-Fed to reach 48.3\% accuracy. ResNet-18 needs 2 and 28 rounds to reach 27.1\%. FedAvg is therefore faster to these targets in every condition of Table~\ref{tab:net}. For the CNN this also holds with seeds 2 and 3. A delay of 200~ms adds only 0.4~s to a round for both methods.
+
+Fig.~\ref{fig:traffic} shows why the counting rule matters. If only the upload counts, as in the original paper, OS-Fed is far ahead. If the download counts too, FedAvg needs less traffic for every accuracy above about 28\%, the level it reaches in its first round. Reaching 48.3\% costs 174~MB with FedAvg and 1,930~MB with OS-Fed, of which only 11~MB is upload. With seeds 2 and 3, OS-Fed needs 658 and 1,184~MB.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{acc_traffic_cnn.pdf}
+\caption{CNN accuracy against cumulative traffic of all clients. Left: upload only. Right: upload and download.}
+\label{fig:traffic}
+\end{figure}
+
+\subsection{Slow Uploads}
+Many access links upload more slowly than they download. Table~\ref{tab:uplink} keeps the download at 100~Mbps and lowers only the upload. FedAvg slows down in proportion to its upload, while OS-Fed hardly changes. At 1~Mbps upload, OS-Fed reaches 40\% accuracy on the CNN in 40~s and FedAvg in 59~s. The advantage depends on the target. For 48.3\%, close to the best accuracy of OS-Fed, FedAvg stays faster down to 0.5~Mbps, and OS-Fed is ahead only at 0.1~Mbps. Seeds 2 and 3 confirm both findings on the CNN: at 1~Mbps upload, OS-Fed reaches 40\% first with every seed (34 to 40~s against 59 to 66~s) and FedAvg reaches 48.3\% first with every seed. At 0.5~Mbps the two methods tie for 48.3\% with seed~2. On ResNet-18, OS-Fed reaches 27.1\% first at 0.5~Mbps and below. Accuracies above the best value of OS-Fed are reached by FedAvg only.
+
+\begin{table}[t]
+\caption{Calculated Time to a Target Accuracy in Seconds, Download 100 Mbps, Upload Limited (Seed 1, Tuned OS-Fed)}
+\label{tab:uplink}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{CNN, 40\%} & \multicolumn{2}{c}{CNN, 48.3\%} & \multicolumn{2}{c}{ResNet-18, 27.1\%} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Upload & FedAvg & OS-Fed & FedAvg & OS-Fed & FedAvg & OS-Fed \\
+\midrule
+10 Mbps & \textbf{12} & 39 & \textbf{16} & 355 & \textbf{117} & 933 \\
+5 Mbps & \textbf{17} & 39 & \textbf{23} & 356 & \textbf{188} & 933 \\
+1 Mbps & 59 & \textbf{40} & \textbf{79} & 363 & \textbf{761} & 935 \\
+0.5 Mbps & 111 & \textbf{41} & \textbf{149} & 372 & 1,476 & \textbf{938} \\
+0.1 Mbps & 530 & \textbf{49} & 707 & \textbf{445} & 7,197 & \textbf{961} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Slow Clients}
+Table~\ref{tab:slow} shows the effect of slow clients on the CNN. Since the server waits for the slowest client, two slow clients cost almost as much as five. OS-Fed suffers more, because the slowdown also applies to the snapshot optimization.
+
+\begin{table}[t]
+\caption{Effect of Slow Clients, Small CNN, No Bandwidth Limit (Calculated)}
+\label{tab:slow}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Round time (s)} & \multicolumn{2}{c}{Straggler wait (s)} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Slow clients & FedAvg & OS-Fed & FedAvg & OS-Fed \\
+\midrule
+None & 2.2 & 3.8 & 1.8 & 2.6 \\
+2 clients, $2\times$ slower & 4.4 & 7.1 & 4.0 & 5.8 \\
+5 clients, $2\times$ slower & 4.4 & 7.3 & 4.0 & 5.9 \\
+2 clients, $4\times$ slower & 8.9 & 14.2 & 8.5 & 12.9 \\
+5 clients, $4\times$ slower & 8.9 & 14.5 & 8.5 & 13.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Validation of the Time Model}
+We compared~\eqref{eq:round} with seven emulated runs, five with FedAvg and two with OS-Fed. They include one run of each method with 100~Mbps download and 1~Mbps upload. Using the computing times of the same run, the calculated time is within 1.5\% of the measured time in all seven. This check leaves out the first round, which includes the start of the processes, and the evaluation time of the server. Predicting the total time of one run from the computing times of another was less accurate, with errors from 3\% to 39\%, because computing times on the shared virtual machine vary between runs. The tables above are therefore calculations for the recorded GPU times and not forecasts for other machines. On the virtual machine, which has no GPU, an OS-Fed round with 1~Mbps upload even took longer than a FedAvg round (about 38~s against 24~s), because the snapshot optimization was slow there.
+
+\section{Discussion and Limitations}
+Table~\ref{tab:compare} compares this work with the original paper on the same data set and model type, and lists what we added.
+
+\begin{table}[t]
+\caption{Original Paper and This Work (ResNet-18, CIFAR-10)}
+\label{tab:compare}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.40\columnwidth}p{0.23\columnwidth}p{0.27\columnwidth}@{}}
+\toprule
+ & OS-Fed paper~\cite{qian2026} & This work \\
+\midrule
+FedAvg accuracy & 47.6\% & 66.8\% \\
+OS-Fed accuracy & 44.9\% & 28.5\% (tuned) \\
+Gap to FedAvg & 2.7 points & 38.3 points \\
+OS-Fed upload per round & 0.12 MB & 0.129 MB \\
+Error compensation & Helps & Unstable (CNN) \\
+\midrule
+Traffic counted & Upload & Upload, download \\
+Limited bandwidth, delay & Not found & Emulated, calculated \\
+Slow upload only & Not found & Emulated, calculated \\
+Slow clients & Not found & Emulated, calculated \\
+Effect of noise scale and L-BFGS steps & Not found & Tested \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our results support one part of the original claim: the upload becomes very small and does not depend on the model size. They do not reproduce its accuracy. In our runs one snapshot captured only 25\% to 47\% of the update on average without EC, which explains the slower learning. Possible reasons for the difference are unreported optimizer settings, our shorter ResNet-18 training, the EC that did not work in our setup, or an error in our implementation that our tests do not reveal.
+
+OS-Fed is most useful when the upload is the bottleneck, for example when upload links are much slower than download links, or when only the upload is paid for. Table~\ref{tab:uplink} supports this for moderate accuracy targets and clients that can compute the snapshot quickly. It does not help when the final accuracy of FedAvg is required.
+
+The study has further limits:
+\begin{itemize}
+\item We used one dataset and one data split. ResNet-18 and the initial OS-Fed with EC were trained with one seed only.
+\item The two methods weight clients differently: by sample count in FedAvg, equally in OS-Fed.
+\item We compared OS-Fed only with FedAvg and not with other compression methods.
+\item ResNet-18 was trained for 30 rounds with 2 local epochs instead of 100 with 5.
+\item Networks were emulated with pauses on one computer. Congestion, lost messages and a limited server link are not covered.
+\item We did not evaluate privacy.
+\end{itemize}
+
+\section{Conclusion}
+We implemented FedAvg and a reduced OS-Fed and compared accuracy, traffic and time. OS-Fed reduced the upload by a factor of 169 to 3,457, but its accuracy stayed below FedAvg by 14.7 percentage points on the CNN (three seeds) and 38.3 on ResNet-18 (one seed). A better starting point and more optimizer steps recovered 8.8 points on the small CNN at no extra upload (mean of three seeds), which shows that unreported snapshot settings matter. OS-Fed rounds were faster only on slow links, and with equal bandwidth in both directions FedAvg reached accuracies near the best OS-Fed result sooner and with less total traffic. When only the upload was slow, OS-Fed reached moderate accuracies first. Future work should compress the download as well, send several snapshots for larger models, and find a stable form of error compensation, for example with a limit on the stored error.
+
+\begin{thebibliography}{00}
+\bibitem{mcmahan2017} B.~McMahan, E.~Moore, D.~Ramage, S.~Hampson, and B.~A.~y~Arcas, ``Communication-efficient learning of deep networks from decentralized data,'' in \emph{Proc. Int. Conf. Artif. Intell. Statist. (AISTATS)}, 2017, pp. 1273--1282.
+\bibitem{kairouz2021} P.~Kairouz \emph{et al.}, ``Advances and open problems in federated learning,'' \emph{Found. Trends Mach. Learn.}, vol.~14, no.~1--2, pp. 1--210, 2021.
+\bibitem{lin2018} Y.~Lin, S.~Han, H.~Mao, Y.~Wang, and W.~J.~Dally, ``Deep gradient compression: Reducing the communication bandwidth for distributed training,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2018.
+\bibitem{alistarh2017} D.~Alistarh, D.~Grubic, J.~Li, R.~Tomioka, and M.~Vojnovic, ``QSGD: Communication-efficient SGD via gradient quantization and encoding,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2017.
+\bibitem{qian2026} X.~Qian \emph{et al.}, ``OS-Fed: One snapshot is all you need,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2026, pp. 31758--31768.
+\bibitem{zhao2018} Y.~Zhao, M.~Li, L.~Lai, N.~Suda, D.~Civin, and V.~Chandra, ``Federated learning with non-IID data,'' \emph{arXiv:1806.00582}, 2018.
+\bibitem{hsu2019} T.-M.~H.~Hsu, H.~Qi, and M.~Brown, ``Measuring the effects of non-identical data distribution for federated visual classification,'' \emph{arXiv:1909.06335}, 2019.
+\bibitem{karimireddy2019} S.~P.~Karimireddy, Q.~Rebjock, S.~U.~Stich, and M.~Jaggi, ``Error feedback fixes SignSGD and other gradient compression schemes,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2019, pp. 3252--3261.
+\bibitem{zhao2021} B.~Zhao, K.~R.~Mopuri, and H.~Bilen, ``Dataset condensation with gradient matching,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2021.
+\bibitem{zhu2019} L.~Zhu, Z.~Liu, and S.~Han, ``Deep leakage from gradients,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2019.
+\bibitem{liu1989} D.~C.~Liu and J.~Nocedal, ``On the limited memory BFGS method for large scale optimization,'' \emph{Math. Program.}, vol.~45, pp. 503--528, 1989.
+\bibitem{paszke2019} A.~Paszke \emph{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2019.
+\bibitem{he2016} K.~He, X.~Zhang, S.~Ren, and J.~Sun, ``Deep residual learning for image recognition,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp. 770--778.
+\bibitem{wu2018} Y.~Wu and K.~He, ``Group normalization,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018, pp. 3--19.
+\end{thebibliography}
+
+\end{document}
